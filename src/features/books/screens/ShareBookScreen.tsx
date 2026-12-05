@@ -114,17 +114,19 @@ export function ShareBookScreen({ navigation, route }: Props) {
           <Button label="Copy link" variant="secondary" onPress={handleCopyLink} fullWidth />
         </View>
 
-        <ToastBanner
-          visible={copiedToastVisible}
-          title="Link copied"
-          message="Ready to share your next good read."
-          onDismiss={() => setCopiedToastVisible(false)}
-        />
-
         <Text style={[typography.caption, styles.centered, { color: colors.textSecondary }]}>
           The link opens this exact book in Bookora.
         </Text>
       </ScrollView>
+
+      <ToastBanner
+        visible={copiedToastVisible}
+        title="Link copied"
+        message="Ready to share your next good read."
+        iconName="check"
+        tone="default"
+        onDismiss={() => setCopiedToastVisible(false)}
+      />
     </SafeAreaView>
   );
 }

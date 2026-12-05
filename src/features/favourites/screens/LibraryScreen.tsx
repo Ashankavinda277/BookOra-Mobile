@@ -147,15 +147,6 @@ export function LibraryScreen() {
             </View>
           </>
         ) : null}
-
-        <ToastBanner
-          visible={Boolean(removedBook)}
-          title="Removed from Library"
-          message="Changed your mind? Undo the removal."
-          actionLabel="Undo"
-          onActionPress={handleUndo}
-          onDismiss={() => setRemovedBook(null)}
-        />
       </View>
 
       {savedBooks.length === 0 ? (
@@ -249,6 +240,17 @@ export function LibraryScreen() {
           )}
         />
       )}
+
+      <ToastBanner
+        visible={Boolean(removedBook)}
+        title="Removed from Library"
+        message="Changed your mind?"
+        iconName="heart"
+        tone="neutral"
+        actionLabel="Undo"
+        onActionPress={handleUndo}
+        onDismiss={() => setRemovedBook(null)}
+      />
     </SafeAreaView>
   );
 }

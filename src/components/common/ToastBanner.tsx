@@ -1,22 +1,28 @@
 import { Feather } from '@expo/vector-icons';
-import React, { useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   AccessibilityInfo,
+  Animated,
+  Platform,
+  Pressable,
   StyleSheet,
   Text,
   View,
   type StyleProp,
   type ViewStyle,
 } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useTheme } from '@/theme';
-import { Button } from './Button';
+
+export type ToastTone = 'default' | 'favorite' | 'neutral';
 
 export interface ToastBannerProps {
   visible: boolean;
   title: string;
   message?: string;
   iconName?: React.ComponentProps<typeof Feather>['name'];
+  tone?: ToastTone;
   actionLabel?: string;
   onActionPress?: () => void;
   onDismiss?: () => void;
@@ -31,6 +37,7 @@ export function ToastBanner({
   title,
   message,
   iconName = 'check',
+  tone = 'default',
   actionLabel,
   onActionPress,
   onDismiss,
@@ -39,73 +46,195 @@ export function ToastBanner({
   testID,
 }: ToastBannerProps) {
   const { colors, typography, spacing, radius, layout, motion } = useTheme();
+  const insets = useSafeAreaInsets();
   const timeout = durationMs ?? motion.toastDurationMs;
+
+  const [translateY] = useState(() => new Animated.Value(24));
+  const [opacity] = useState(() => new Animated.Value(0));
 
   useEffect(() => {
     if (!visible) {
+      opacity.setValue(0);
+      translateY.setValue(24);
       return;
     }
 
     const announcement = message ? `${title}. ${message}` : title;
     AccessibilityInfo.announceForAccessibility(announcement);
 
+    let isMounted = true;
+    AccessibilityInfo.isReduceMotionEnabled()
+      .then((reduceMotion) => {
+        if (!isMounted) return;
+        if (reduceMotion) {
+          opacity.setValue(1);
+          translateY.setValue(0);
+          return;
+        }
+        Animated.parallel([
+          Animated.timing(opacity, {
+            toValue: 1,
+            duration: 200,
+            useNativeDriver: true,
+          }),
+          Animated.spring(translateY, {
+            toValue: 0,
+            damping: 20,
+            stiffness: 240,
+            useNativeDriver: true,
+          }),
+        ]).start();
+      })
+      .catch(() => {
+        opacity.setValue(1);
+        translateY.setValue(0);
+      });
+
+    let timer: ReturnType<typeof setTimeout> | undefined;
     if (timeout > 0 && onDismiss) {
-      const timer = setTimeout(onDismiss, timeout);
-      return () => clearTimeout(timer);
+      timer = setTimeout(onDismiss, timeout);
     }
-    return undefined;
-  }, [visible, title, message, timeout, onDismiss]);
+
+    return () => {
+      isMounted = false;
+      if (timer) clearTimeout(timer);
+    };
+  }, [visible, title, message, timeout, onDismiss, opacity, translateY]);
 
   if (!visible) {
     return null;
   }
 
+  const badgeBg =
+    tone === 'favorite'
+      ? 'rgba(214, 69, 93, 0.2)'
+      : tone === 'neutral'
+        ? 'rgba(255, 255, 255, 0.12)'
+        : 'rgba(240, 185, 78, 0.2)';
+
+  const iconColor =
+    tone === 'favorite'
+      ? colors.favorite
+      : tone === 'neutral'
+        ? colors.toastText
+        : colors.toastAction;
+
   return (
     <View
-      testID={testID}
-      accessibilityRole="alert"
-      accessibilityLiveRegion="polite"
+      pointerEvents="box-none"
       style={[
-        styles.card,
+        styles.overlayWrapper,
         {
-          backgroundColor: colors.surfaceElevated,
-          borderColor: colors.border,
-          borderWidth: layout.borderWidth,
-          borderRadius: radius.control,
-          padding: spacing.xl,
-          gap: spacing.md,
+          bottom: Math.max(insets.bottom, spacing.md) + spacing.sm,
+          paddingHorizontal: spacing.lg,
         },
         style,
       ]}
     >
-      <View style={[styles.header, { gap: spacing.sm }]}>
-        <Feather name={iconName} size={layout.iconSizeLg} color={colors.textPrimary} />
-        <Text style={[styles.title, typography.bookTitle, { color: colors.textPrimary }]}>
-          {title}
-        </Text>
-      </View>
+      <Animated.View
+        testID={testID}
+        accessibilityRole="alert"
+        accessibilityLiveRegion="polite"
+        style={[
+          styles.snackbar,
+          {
+            backgroundColor: colors.toastBackground,
+            borderColor: colors.border,
+            borderWidth: Platform.OS === 'android' ? 0 : StyleSheet.hairlineWidth,
+            borderRadius: radius.control + 4,
+            paddingVertical: spacing.md,
+            paddingHorizontal: spacing.lg,
+            gap: spacing.md,
+            opacity,
+            transform: [{ translateY }],
+          },
+        ]}
+      >
+        <View style={[styles.iconBadge, { backgroundColor: badgeBg }]}>
+          <Feather name={iconName} size={16} color={iconColor} />
+        </View>
 
-      {message ? (
-        <Text style={[typography.description, { color: colors.textSecondary }]}>{message}</Text>
-      ) : null}
+        <View style={styles.textBlock}>
+          <Text
+            style={[typography.description, styles.titleText, { color: colors.toastText }]}
+            numberOfLines={1}
+          >
+            {title}
+          </Text>
+          {message ? (
+            <Text
+              style={[typography.caption, { color: colors.toastSubtext }]}
+              numberOfLines={1}
+            >
+              {message}
+            </Text>
+          ) : null}
+        </View>
 
-      {actionLabel && onActionPress ? (
-        <Button label={actionLabel} variant="secondary" onPress={onActionPress} fullWidth />
-      ) : null}
+        {actionLabel && onActionPress ? (
+          <Pressable
+            onPress={onActionPress}
+            accessibilityRole="button"
+            accessibilityLabel={actionLabel}
+            hitSlop={8}
+            style={({ pressed }) => [
+              styles.actionButton,
+              {
+                minHeight: layout.minTouchTarget - 8,
+                paddingHorizontal: spacing.md,
+                borderRadius: radius.full,
+                backgroundColor: pressed ? 'rgba(240, 185, 78, 0.18)' : 'transparent',
+              },
+            ]}
+          >
+            <Text style={[typography.description, styles.actionText, { color: colors.toastAction }]}>
+              {actionLabel}
+            </Text>
+          </Pressable>
+        ) : null}
+      </Animated.View>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  card: {
-    width: '100%',
+  overlayWrapper: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    zIndex: 50,
+    alignItems: 'center',
   },
-  header: {
+  snackbar: {
+    width: '100%',
+    maxWidth: 420,
     flexDirection: 'row',
     alignItems: 'center',
-    width: '100%',
+    shadowColor: '#000000',
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 0.22,
+    shadowRadius: 16,
+    elevation: 8,
   },
-  title: {
+  iconBadge: {
+    width: 32,
+    height: 32,
+    borderRadius: 16,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  textBlock: {
     flex: 1,
+    gap: 2,
+  },
+  titleText: {
+    fontWeight: '600',
+  },
+  actionButton: {
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  actionText: {
+    fontWeight: '600',
   },
 });

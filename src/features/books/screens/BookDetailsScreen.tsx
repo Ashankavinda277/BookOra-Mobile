@@ -217,6 +217,8 @@ export function BookDetailsScreen({ navigation, route }: Props) {
               <Button
                 label={isSaved ? 'Saved in Library' : 'Save to Library'}
                 variant={isSaved ? 'secondary' : 'primary'}
+                leftIconName="heart"
+                leftIconColor={isSaved ? colors.favorite : colors.textOnAccent}
                 onPress={handleToggleSave}
                 accessibilityLabel={isSaved ? 'Remove from library' : 'Save to library'}
                 style={styles.flex}
@@ -242,19 +244,6 @@ export function BookDetailsScreen({ navigation, route }: Props) {
                 <Feather name="share-2" size={layout.iconSizeMd} color={colors.textPrimary} />
               </Pressable>
             </View>
-
-            <ToastBanner
-              visible={toastState.visible}
-              title={toastState.type === 'saved' ? 'Added to Library' : 'Removed from Library'}
-              message={
-                toastState.type === 'saved'
-                  ? 'Find it in Library whenever you’re ready.'
-                  : 'Changed your mind? Undo the removal.'
-              }
-              actionLabel={toastState.type === 'removed' ? 'Undo' : undefined}
-              onActionPress={toastState.type === 'removed' ? handleUndoRemove : undefined}
-              onDismiss={() => setToastState((prev) => ({ ...prev, visible: false }))}
-            />
 
             <View style={{ gap: spacing.md }}>
               <Text style={[typography.sectionHeading, { color: colors.textPrimary }]}>
@@ -286,6 +275,21 @@ export function BookDetailsScreen({ navigation, route }: Props) {
           </>
         )}
       </ScrollView>
+
+      <ToastBanner
+        visible={toastState.visible}
+        title={toastState.type === 'saved' ? 'Saved to Library' : 'Removed from Library'}
+        message={
+          toastState.type === 'saved'
+            ? 'Find it on your shelf anytime.'
+            : 'Changed your mind?'
+        }
+        iconName="heart"
+        tone={toastState.type === 'saved' ? 'favorite' : 'neutral'}
+        actionLabel={toastState.type === 'removed' ? 'Undo' : undefined}
+        onActionPress={toastState.type === 'removed' ? handleUndoRemove : undefined}
+        onDismiss={() => setToastState((prev) => ({ ...prev, visible: false }))}
+      />
     </SafeAreaView>
   );
 }

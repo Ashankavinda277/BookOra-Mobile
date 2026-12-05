@@ -7,5 +7,5 @@ export { ConfirmModal, type ConfirmModalProps } from './ConfirmModal';
 export { FeedbackCard, type FeedbackCardProps } from './FeedbackCard';
 export { SaveButton, type SaveButtonProps } from './SaveButton';
 export { SearchBar, type SearchBarProps } from './SearchBar';
-export { ToastBanner, type ToastBannerProps } from './ToastBanner';
+export { ToastBanner, type ToastBannerProps, type ToastTone } from './ToastBanner';
 export { TextField, type TextFieldProps } from './TextField';
