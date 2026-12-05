@@ -223,14 +223,6 @@ export function LibraryScreen() {
                 onPress={() =>
                   navigation.navigate('BookDetails', {
                     workId: item.workId,
-                    initialBook: {
-                      workId: item.workId,
-                      title: item.title,
-                      author: item.author,
-                      coverId: item.coverId,
-                      coverUrl: item.coverUrl,
-                      firstPublishYear: item.firstPublishYear,
-                    },
                   })
                 }
               />

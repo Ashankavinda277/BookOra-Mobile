@@ -34,8 +34,6 @@ export function BookDetailsScreen({ navigation, route }: Props) {
   const dispatch = useAppDispatch();
 
   const normalizedWorkId = extractWorkId(route.params.workId);
-  const initialBook = route.params.initialBook;
-
   const savedBooks = useAppSelector((state) => state.favourites.items);
   const existingSaved = savedBooks.find((item) => item.workId === normalizedWorkId);
   const isSaved = Boolean(existingSaved);
@@ -54,32 +52,23 @@ export function BookDetailsScreen({ navigation, route }: Props) {
   } = useGetBookDetailsQuery(normalizedWorkId);
 
   const firstAuthorKey = details?.authors?.[0]?.author?.key;
-  const shouldFetchAuthor = Boolean(
-    firstAuthorKey && !initialBook?.author && !existingSaved?.author,
-  );
   const { data: authorDetails } = useGetAuthorDetailsQuery(firstAuthorKey ?? '', {
-    skip: !shouldFetchAuthor,
+    skip: !firstAuthorKey,
   });
 
-  const title = details?.title ?? initialBook?.title ?? existingSaved?.title ?? 'Untitled book';
-  const subtitle = details?.subtitle ?? initialBook?.subtitle;
+  const title = details?.title ?? existingSaved?.title ?? 'Untitled book';
+  const subtitle = details?.subtitle;
   const author =
-    initialBook?.author ??
-    existingSaved?.author ??
-    authorDetails?.name ??
-    'Author information via Open Library';
+    authorDetails?.name ?? existingSaved?.author ?? 'Author via Open Library';
 
-  const coverId = details?.covers?.[0] ?? initialBook?.coverId ?? existingSaved?.coverId;
-  const coverUrl =
-    initialBook?.coverUrl ?? existingSaved?.coverUrl ?? getBookCoverUrl(coverId, 'L');
+  const coverId = details?.covers?.[0] ?? existingSaved?.coverId;
+  const coverUrl = getBookCoverUrl(coverId, 'L') ?? existingSaved?.coverUrl;
 
   const publishYear =
-    initialBook?.firstPublishYear?.toString() ??
-    existingSaved?.firstPublishYear?.toString() ??
-    details?.first_publish_date;
+    details?.first_publish_date ?? existingSaved?.firstPublishYear?.toString();
 
   const subjects = (details?.subjects ?? existingSaved?.subjects ?? []).slice(0, 6);
-  const primaryCategory = initialBook?.primaryCategory ?? subjects[0];
+  const primaryCategory = subjects[0];
   const description =
     formatBookDescription(details?.description) ??
     existingSaved?.description ??
@@ -94,6 +83,7 @@ export function BookDetailsScreen({ navigation, route }: Props) {
         removedSnapshot: existingSaved,
       });
     } else {
+      const parsedYear = publishYear ? Number.parseInt(publishYear.slice(0, 4), 10) : undefined;
       dispatch(
         saveBook({
           workId: normalizedWorkId,
@@ -101,7 +91,7 @@ export function BookDetailsScreen({ navigation, route }: Props) {
           author,
           coverId,
           coverUrl,
-          firstPublishYear: initialBook?.firstPublishYear,
+          firstPublishYear: Number.isNaN(parsedYear) ? undefined : parsedYear,
           subjects,
           description,
         }),
@@ -126,6 +116,14 @@ export function BookDetailsScreen({ navigation, route }: Props) {
     });
   };
 
+  const handleBack = () => {
+    if (navigation.canGoBack()) {
+      navigation.goBack();
+    } else {
+      navigation.navigate('MainTabs', { screen: 'Home' });
+    }
+  };
+
   return (
     <SafeAreaView style={[styles.safeArea, { backgroundColor: colors.background }]}>
       <ScrollView
@@ -141,7 +139,7 @@ export function BookDetailsScreen({ navigation, route }: Props) {
       >
         <View style={[styles.topNav, { gap: spacing.sm }]}>
           <Pressable
-            onPress={() => navigation.goBack()}
+            onPress={handleBack}
             accessibilityRole="button"
             accessibilityLabel="Back"
             style={[
@@ -169,9 +167,9 @@ export function BookDetailsScreen({ navigation, route }: Props) {
           </Pressable>
         </View>
 
-        {isLoading && !initialBook && !existingSaved ? (
+        {isLoading && !existingSaved ? (
           <BookSkeletonCard />
-        ) : isError && !initialBook && !existingSaved ? (
+        ) : isError && !existingSaved ? (
           <FeedbackCard
             iconName="book-open"
             title="This book isn’t available right now."
@@ -198,7 +196,9 @@ export function BookDetailsScreen({ navigation, route }: Props) {
             {publishYear || primaryCategory ? (
               <View style={[styles.metaRow, { gap: spacing.md }]}>
                 {publishYear ? (
-                  <Text style={[typography.description, styles.flex, { color: colors.textSecondary }]}>
+                  <Text
+                    style={[typography.description, styles.flex, { color: colors.textSecondary }]}
+                  >
                     {publishYear}
                   </Text>
                 ) : null}
@@ -245,9 +245,7 @@ export function BookDetailsScreen({ navigation, route }: Props) {
 
             <ToastBanner
               visible={toastState.visible}
-              title={
-                toastState.type === 'saved' ? 'Added to Library' : 'Removed from Library'
-              }
+              title={toastState.type === 'saved' ? 'Added to Library' : 'Removed from Library'}
               message={
                 toastState.type === 'saved'
                   ? 'Find it in Library whenever you’re ready.'

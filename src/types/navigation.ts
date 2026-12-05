@@ -1,7 +1,5 @@
 import type { NavigatorScreenParams } from '@react-navigation/native';
 
-import type { BookSummary } from './book';
-
 export type AuthStackParamList = {
   Onboarding: undefined;
   Login: { prefillUsername?: string } | undefined;
@@ -22,7 +20,6 @@ export type RootStackParamList = {
   Categories: undefined;
   BookDetails: {
     workId: string;
-    initialBook?: Partial<BookSummary>;
   };
   ShareBook: {
     workId: string;
