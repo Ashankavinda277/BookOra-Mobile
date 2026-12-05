@@ -1,7 +1,7 @@
 import { Feather } from '@expo/vector-icons';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import React, { useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import {
@@ -30,6 +30,8 @@ import {
 
 type Props = NativeStackScreenProps<RootStackParamList, 'BookDetails'>;
 
+const DESCRIPTION_COLLAPSE_THRESHOLD = 260;
+
 export function BookDetailsScreen({ navigation, route }: Props) {
   const { colors, typography, spacing, radius, layout } = useTheme();
   const dispatch = useAppDispatch();
@@ -39,6 +41,7 @@ export function BookDetailsScreen({ navigation, route }: Props) {
   const existingSaved = savedBooks.find((item) => item.workId === normalizedWorkId);
   const isSaved = Boolean(existingSaved);
 
+  const [isDescriptionExpanded, setIsDescriptionExpanded] = useState(false);
   const [toastState, setToastState] = useState<{
     visible: boolean;
     type: 'saved' | 'removed';
@@ -74,6 +77,9 @@ export function BookDetailsScreen({ navigation, route }: Props) {
     formatBookDescription(details?.description) ??
     existingSaved?.description ??
     'An editorial summary for this edition is not available on Open Library yet. Save it to your shelf to keep track of it.';
+
+  const isLongDescription = description.length > DESCRIPTION_COLLAPSE_THRESHOLD;
+  const openLibraryUrl = `https://openlibrary.org/works/${normalizedWorkId}`;
 
   const handleToggleSave = () => {
     if (isSaved && existingSaved) {
@@ -117,6 +123,12 @@ export function BookDetailsScreen({ navigation, route }: Props) {
     });
   };
 
+  const handleOpenExternal = () => {
+    Linking.openURL(openLibraryUrl).catch(() => {
+      // Ignore browser open error
+    });
+  };
+
   const handleBack = () => {
     if (navigation.canGoBack()) {
       navigation.goBack();
@@ -132,8 +144,8 @@ export function BookDetailsScreen({ navigation, route }: Props) {
           styles.content,
           {
             paddingHorizontal: layout.screenGutter,
-            paddingTop: spacing.lg,
-            paddingBottom: spacing.xxxl,
+            paddingTop: spacing.md,
+            paddingBottom: spacing.xxxxl + spacing.xxl,
             gap: spacing.xl,
           },
         ]}
@@ -143,15 +155,29 @@ export function BookDetailsScreen({ navigation, route }: Props) {
             onPress={handleBack}
             accessibilityRole="button"
             accessibilityLabel="Back"
-            style={[
-              styles.iconTarget,
-              { width: layout.minTouchTarget, height: layout.minTouchTarget },
+            style={({ pressed }) => [
+              styles.navCircle,
+              {
+                width: 44,
+                height: 44,
+                borderRadius: radius.full,
+                backgroundColor: colors.surface,
+                borderColor: colors.border,
+                borderWidth: layout.borderWidth,
+              },
+              pressed && styles.pressed,
             ]}
           >
             <Feather name="chevron-left" size={layout.iconSizeLg} color={colors.textPrimary} />
           </Pressable>
 
-          <Text style={[typography.description, styles.flex, { color: colors.textPrimary }]}>
+          <Text
+            style={[
+              typography.description,
+              styles.topNavTitle,
+              { color: colors.textSecondary },
+            ]}
+          >
             Book details
           </Text>
 
@@ -159,12 +185,20 @@ export function BookDetailsScreen({ navigation, route }: Props) {
             onPress={handleOpenShare}
             accessibilityRole="button"
             accessibilityLabel="Share book"
-            style={[
-              styles.iconTarget,
-              { width: layout.minTouchTarget, height: layout.minTouchTarget },
+            style={({ pressed }) => [
+              styles.navCircle,
+              {
+                width: 44,
+                height: 44,
+                borderRadius: radius.full,
+                backgroundColor: colors.surface,
+                borderColor: colors.border,
+                borderWidth: layout.borderWidth,
+              },
+              pressed && styles.pressed,
             ]}
           >
-            <Feather name="share-2" size={layout.iconSizeMd} color={colors.textPrimary} />
+            <Feather name="share-2" size={18} color={colors.textPrimary} />
           </Pressable>
         </View>
 
@@ -182,37 +216,93 @@ export function BookDetailsScreen({ navigation, route }: Props) {
           />
         ) : (
           <>
-            <View style={[styles.coverContainer, { paddingVertical: spacing.xs }]}>
-              <BookCover coverUrl={coverUrl} title={title} width={152} />
-            </View>
-
-            <View style={{ gap: spacing.sm }}>
-              <Text style={[typography.screenTitle, { color: colors.textPrimary }]}>{title}</Text>
-              {subtitle ? (
-                <Text style={[typography.body, { color: colors.textSecondary }]}>{subtitle}</Text>
-              ) : null}
-              <Text style={[typography.bookTitle, { color: colors.accentText }]}>{author}</Text>
-            </View>
-
-            {publishYear || primaryCategory ? (
-              <View style={[styles.metaRow, { gap: spacing.md }]}>
-                {publishYear ? (
-                  <Text
-                    style={[typography.description, styles.flex, { color: colors.textSecondary }]}
-                  >
-                    {publishYear}
-                  </Text>
-                ) : null}
-                {primaryCategory ? (
-                  <Text
-                    style={[typography.description, styles.flex, { color: colors.textSecondary }]}
-                    numberOfLines={1}
-                  >
-                    {primaryCategory}
-                  </Text>
-                ) : null}
+            <View
+              style={[
+                styles.heroStage,
+                {
+                  backgroundColor: colors.selected,
+                  borderColor: colors.border,
+                  borderWidth: layout.borderWidth,
+                  borderRadius: 20,
+                  paddingVertical: spacing.xxl,
+                  paddingHorizontal: spacing.xl,
+                },
+              ]}
+            >
+              <View style={styles.coverShadow}>
+                <BookCover coverUrl={coverUrl} title={title} width={160} />
               </View>
-            ) : null}
+            </View>
+
+            <View style={[styles.identityBlock, { gap: spacing.xs }]}>
+              <Text
+                style={[typography.screenTitle, styles.centered, { color: colors.textPrimary }]}
+              >
+                {title}
+              </Text>
+              {subtitle ? (
+                <Text style={[typography.body, styles.centered, { color: colors.textSecondary }]}>
+                  {subtitle}
+                </Text>
+              ) : null}
+              <Text
+                style={[
+                  typography.bookTitle,
+                  styles.centered,
+                  { color: colors.accentText, marginTop: spacing.xs },
+                ]}
+              >
+                {author}
+              </Text>
+            </View>
+
+            <View
+              style={[
+                styles.metaCard,
+                {
+                  backgroundColor: colors.surface,
+                  borderColor: colors.border,
+                  borderWidth: layout.borderWidth,
+                  borderRadius: radius.control + 2,
+                  paddingVertical: spacing.md,
+                  paddingHorizontal: spacing.sm,
+                },
+              ]}
+            >
+              <View style={styles.metaCell}>
+                <Text style={[typography.caption, { color: colors.textSecondary }]}>PUBLISHED</Text>
+                <Text
+                  style={[typography.description, styles.metaValue, { color: colors.textPrimary }]}
+                  numberOfLines={1}
+                >
+                  {publishYear ? publishYear.slice(0, 4) : '—'}
+                </Text>
+              </View>
+
+              <View style={[styles.metaDivider, { backgroundColor: colors.border }]} />
+
+              <View style={styles.metaCell}>
+                <Text style={[typography.caption, { color: colors.textSecondary }]}>GENRE</Text>
+                <Text
+                  style={[typography.description, styles.metaValue, { color: colors.textPrimary }]}
+                  numberOfLines={1}
+                >
+                  {primaryCategory ?? 'General'}
+                </Text>
+              </View>
+
+              <View style={[styles.metaDivider, { backgroundColor: colors.border }]} />
+
+              <View style={styles.metaCell}>
+                <Text style={[typography.caption, { color: colors.textSecondary }]}>SOURCE</Text>
+                <Text
+                  style={[typography.description, styles.metaValue, { color: colors.textPrimary }]}
+                  numberOfLines={1}
+                >
+                  Open Library
+                </Text>
+              </View>
+            </View>
 
             <View style={[styles.actionsRow, { gap: spacing.md }]}>
               <Button
@@ -251,33 +341,83 @@ export function BookDetailsScreen({ navigation, route }: Props) {
               </Pressable>
             </View>
 
-            <View style={{ gap: spacing.md }}>
+            <View
+              style={[
+                styles.aboutCard,
+                {
+                  backgroundColor: colors.surface,
+                  borderColor: colors.border,
+                  borderWidth: layout.borderWidth,
+                  borderRadius: radius.control + 4,
+                  padding: spacing.xl,
+                  gap: spacing.md,
+                },
+              ]}
+            >
               <Text style={[typography.sectionHeading, { color: colors.textPrimary }]}>
                 About the book
               </Text>
-              <Text style={[typography.body, { color: colors.textSecondary }]}>{description}</Text>
+              <Text
+                style={[typography.body, { color: colors.textSecondary }]}
+                numberOfLines={isLongDescription && !isDescriptionExpanded ? 5 : undefined}
+              >
+                {description}
+              </Text>
+
+              {isLongDescription ? (
+                <Pressable
+                  onPress={() => setIsDescriptionExpanded((prev) => !prev)}
+                  accessibilityRole="button"
+                  accessibilityLabel={isDescriptionExpanded ? 'Show less' : 'Read more'}
+                  style={styles.readMoreButton}
+                >
+                  <Text style={[typography.description, { color: colors.accentText }]}>
+                    {isDescriptionExpanded ? 'Show less' : 'Read more'}
+                  </Text>
+                </Pressable>
+              ) : null}
+
+              <View style={[styles.cardDivider, { backgroundColor: colors.border }]} />
+
+              <Pressable
+                onPress={handleOpenExternal}
+                accessibilityRole="link"
+                accessibilityLabel="View edition on Open Library"
+                style={({ pressed }) => [
+                  styles.externalRow,
+                  { gap: spacing.sm },
+                  pressed && styles.pressed,
+                ]}
+              >
+                <Feather name="external-link" size={16} color={colors.accentText} />
+                <Text style={[typography.description, styles.flex, { color: colors.accentText }]}>
+                  View on Open Library
+                </Text>
+                <Feather name="chevron-right" size={16} color={colors.textMuted} />
+              </Pressable>
             </View>
 
             {subjects.length > 0 ? (
-              <View style={[styles.subjectsRow, { gap: spacing.sm }]}>
-                {subjects.map((subject) => (
-                  <CategoryChip
-                    key={subject}
-                    label={subject}
-                    onPress={() =>
-                      navigation.navigate('MainTabs', {
-                        screen: 'Search',
-                        params: { initialQuery: subject },
-                      })
-                    }
-                  />
-                ))}
+              <View style={{ gap: spacing.md }}>
+                <Text style={[typography.caption, { color: colors.textSecondary }]}>
+                  EXPLORE TOPICS
+                </Text>
+                <View style={[styles.subjectsRow, { gap: spacing.sm }]}>
+                  {subjects.map((subject) => (
+                    <CategoryChip
+                      key={subject}
+                      label={subject}
+                      onPress={() =>
+                        navigation.navigate('MainTabs', {
+                          screen: 'Search',
+                          params: { initialQuery: subject },
+                        })
+                      }
+                    />
+                  ))}
+                </View>
               </View>
             ) : null}
-
-            <Text style={[typography.caption, { color: colors.textSecondary }]}>
-              Cover via Open Library · Editorial summary
-            </Text>
           </>
         )}
       </ScrollView>
@@ -310,23 +450,55 @@ const styles = StyleSheet.create({
   topNav: {
     flexDirection: 'row',
     alignItems: 'center',
-    marginHorizontal: -12,
+    justifyContent: 'space-between',
   },
-  iconTarget: {
+  navCircle: {
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  topNavTitle: {
+    flex: 1,
+    textAlign: 'center',
   },
   flex: {
     flex: 1,
   },
-  coverContainer: {
+  heroStage: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    width: '100%',
+  },
+  coverShadow: {
+    shadowColor: '#000000',
+    shadowOffset: { width: 0, height: 12 },
+    shadowOpacity: 0.22,
+    shadowRadius: 18,
+    elevation: 10,
+  },
+  identityBlock: {
     alignItems: 'center',
     width: '100%',
   },
-  metaRow: {
+  centered: {
+    textAlign: 'center',
+  },
+  metaCard: {
     flexDirection: 'row',
     alignItems: 'center',
     width: '100%',
+  },
+  metaCell: {
+    flex: 1,
+    alignItems: 'center',
+    paddingHorizontal: 6,
+    gap: 4,
+  },
+  metaValue: {
+    fontWeight: '600',
+  },
+  metaDivider: {
+    width: 1,
+    height: 28,
   },
   actionsRow: {
     flexDirection: 'row',
@@ -337,12 +509,28 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
+  aboutCard: {
+    width: '100%',
+  },
+  readMoreButton: {
+    alignSelf: 'flex-start',
+    paddingVertical: 4,
+  },
+  cardDivider: {
+    height: 1,
+    width: '100%',
+  },
+  externalRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    minHeight: 36,
+  },
   subjectsRow: {
     flexDirection: 'row',
     flexWrap: 'wrap',
     width: '100%',
   },
   pressed: {
-    opacity: 0.84,
+    opacity: 0.82,
   },
 });
