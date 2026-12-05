@@ -14,6 +14,7 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useTheme } from '@/theme';
+import { HeartIcon } from './HeartIcon';
 
 export type ToastTone = 'default' | 'favorite' | 'neutral';
 
@@ -106,18 +107,12 @@ export function ToastBanner({
   }
 
   const badgeBg =
-    tone === 'favorite'
-      ? 'rgba(214, 69, 93, 0.2)'
-      : tone === 'neutral'
-        ? 'rgba(255, 255, 255, 0.12)'
-        : 'rgba(240, 185, 78, 0.2)';
+    tone === 'neutral'
+      ? 'rgba(255, 255, 255, 0.12)'
+      : 'rgba(214, 154, 39, 0.22)';
 
   const iconColor =
-    tone === 'favorite'
-      ? colors.favorite
-      : tone === 'neutral'
-        ? colors.toastText
-        : colors.toastAction;
+    tone === 'neutral' ? colors.toastText : colors.toastAction;
 
   return (
     <View
@@ -151,7 +146,11 @@ export function ToastBanner({
         ]}
       >
         <View style={[styles.iconBadge, { backgroundColor: badgeBg }]}>
-          <Feather name={iconName} size={16} color={iconColor} />
+          {tone === 'favorite' ? (
+            <HeartIcon filled size={16} color={iconColor} />
+          ) : (
+            <Feather name={iconName} size={16} color={iconColor} />
+          )}
         </View>
 
         <View style={styles.textBlock}>

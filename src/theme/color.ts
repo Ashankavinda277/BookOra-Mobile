@@ -47,8 +47,8 @@ export const lightColors: ThemeColors = {
   accentText: '#8C5907',
   accentDecorative: '#A96C08',
 
-  favorite: '#D6455D',
-  favoriteSurface: '#FDECEF',
+  favorite: '#A96C08',
+  favoriteSurface: '#F5EBDD',
 
   toastBackground: '#171717',
   toastText: '#FFFFFF',
@@ -81,8 +81,8 @@ export const darkColors: ThemeColors = {
   accentText: '#D69A27',
   accentDecorative: '#D69A27',
 
-  favorite: '#F26A7E',
-  favoriteSurface: '#3A1C23',
+  favorite: '#D69A27',
+  favoriteSurface: '#332713',
 
   toastBackground: '#242424',
   toastText: '#F5F5F5',

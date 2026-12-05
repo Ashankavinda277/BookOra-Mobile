@@ -10,6 +10,7 @@ import {
   Button,
   CategoryChip,
   FeedbackCard,
+  HeartIcon,
   ToastBanner,
 } from '@/components/common';
 import {
@@ -217,8 +218,13 @@ export function BookDetailsScreen({ navigation, route }: Props) {
               <Button
                 label={isSaved ? 'Saved in Library' : 'Save to Library'}
                 variant={isSaved ? 'secondary' : 'primary'}
-                leftIconName="heart"
-                leftIconColor={isSaved ? colors.favorite : colors.textOnAccent}
+                leftIcon={
+                  <HeartIcon
+                    filled={isSaved}
+                    size={18}
+                    color={isSaved ? colors.favorite : colors.textOnAccent}
+                  />
+                }
                 onPress={handleToggleSave}
                 accessibilityLabel={isSaved ? 'Remove from library' : 'Save to library'}
                 style={styles.flex}

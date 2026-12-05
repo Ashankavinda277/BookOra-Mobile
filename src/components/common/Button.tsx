@@ -20,6 +20,7 @@ export interface ButtonProps {
   loading?: boolean;
   disabled?: boolean;
   fullWidth?: boolean;
+  leftIcon?: React.ReactNode;
   leftIconName?: React.ComponentProps<typeof Feather>['name'];
   leftIconColor?: string;
   accessibilityLabel?: string;
@@ -35,6 +36,7 @@ export function Button({
   loading = false,
   disabled = false,
   fullWidth = false,
+  leftIcon,
   leftIconName,
   leftIconColor,
   accessibilityLabel,
@@ -93,6 +95,8 @@ export function Button({
           accessibilityElementsHidden
           importantForAccessibility="no"
         />
+      ) : leftIcon ? (
+        leftIcon
       ) : leftIconName ? (
         <Feather
           name={leftIconName}

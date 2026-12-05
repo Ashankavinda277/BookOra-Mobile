@@ -1,4 +1,3 @@
-import { Feather } from '@expo/vector-icons';
 import React from 'react';
 import {
   Pressable,
@@ -11,6 +10,7 @@ import {
 
 import { useTheme } from '@/theme';
 import { BookCover } from './BookCover';
+import { HeartIcon } from './HeartIcon';
 
 export type BookCardVariant = 'compact' | 'standard';
 
@@ -99,16 +99,16 @@ export function BookCard({
           style={({ pressed }) => [
             styles.saveOverlay,
             {
-              backgroundColor: saved ? colors.favoriteSurface : colors.surface,
-              borderColor: saved ? colors.favorite : colors.border,
+              backgroundColor: colors.surface,
+              borderColor: colors.border,
               borderWidth: layout.borderWidth,
               borderRadius: radius.full,
             },
             pressed && styles.pressed,
           ]}
         >
-          <Feather
-            name="heart"
+          <HeartIcon
+            filled={saved}
             size={18}
             color={saved ? colors.favorite : colors.textPrimary}
           />

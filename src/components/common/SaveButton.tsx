@@ -1,4 +1,3 @@
-import { Feather } from '@expo/vector-icons';
 import React from 'react';
 import {
   Pressable,
@@ -9,6 +8,7 @@ import {
 } from 'react-native';
 
 import { useTheme } from '@/theme';
+import { HeartIcon } from './HeartIcon';
 
 export interface SaveButtonProps {
   saved: boolean;
@@ -41,9 +41,9 @@ export function SaveButton({
           minWidth: layout.minTouchTarget,
           minHeight: layout.minTouchTarget,
           borderRadius: radius.control,
-          backgroundColor: saved ? colors.favoriteSurface : colors.surface,
+          backgroundColor: colors.surface,
           borderWidth: layout.borderWidth,
-          borderColor: saved ? colors.favorite : colors.border,
+          borderColor: colors.border,
           paddingHorizontal: showLabel ? spacing.lg : 0,
           gap: spacing.sm,
         },
@@ -51,8 +51,8 @@ export function SaveButton({
         style,
       ]}
     >
-      <Feather
-        name="heart"
+      <HeartIcon
+        filled={saved}
         size={layout.iconSizeMd}
         color={saved ? colors.favorite : colors.textPrimary}
       />
@@ -60,7 +60,7 @@ export function SaveButton({
         <Text
           style={[
             typography.button,
-            { color: saved ? colors.favorite : colors.textPrimary },
+            { color: saved ? colors.accentText : colors.textPrimary },
           ]}
         >
           {saved ? 'Saved' : 'Save'}

@@ -5,6 +5,7 @@ export { Button, type ButtonProps, type ButtonVariant } from './Button';
 export { CategoryChip, type CategoryChipProps } from './CategoryChip';
 export { ConfirmModal, type ConfirmModalProps } from './ConfirmModal';
 export { FeedbackCard, type FeedbackCardProps } from './FeedbackCard';
+export { HeartIcon, type HeartIconProps } from './HeartIcon';
 export { SaveButton, type SaveButtonProps } from './SaveButton';
 export { SearchBar, type SearchBarProps } from './SearchBar';
 export { ToastBanner, type ToastBannerProps, type ToastTone } from './ToastBanner';
