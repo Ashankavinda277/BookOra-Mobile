@@ -7,7 +7,7 @@ import {
   useRoute,
 } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   FlatList,
   Pressable,
@@ -25,10 +25,11 @@ import {
   CategoryChip,
   FeedbackCard,
   SearchBar,
+  ToastBanner,
 } from '@/components/common';
-import { MOOD_CHIPS } from '@/features/books/services/catalog';
+import { BOOK_CATEGORIES, MOOD_CHIPS } from '@/features/books/services/catalog';
 import { useDebounce } from '@/hooks/useDebounce';
-import { useSearchBooksQuery } from '@/store/api/openLibraryApi';
+import { type BookSearchResult, useSearchBooksQuery } from '@/store/api/openLibraryApi';
 import { useAppDispatch, useAppSelector } from '@/store/hooks';
 import {
   addRecentSearch,
@@ -45,12 +46,22 @@ type SearchNavProp = CompositeNavigationProp<
 >;
 
 type SearchRouteProp = RouteProp<MainTabParamList, 'Search'>;
+type ResultFilter = 'all' | 'with-cover' | 'recent';
+
+const CATEGORY_ICONS: Record<string, React.ComponentProps<typeof Feather>['name']> = {
+  fiction: 'book-open',
+  'personal-growth': 'compass',
+  biography: 'user',
+  nature: 'sun',
+  'art-creativity': 'feather',
+  history: 'clock',
+};
 
 export function SearchScreen() {
   const navigation = useNavigation<SearchNavProp>();
   const route = useRoute<SearchRouteProp>();
   const dispatch = useAppDispatch();
-  const { colors, typography, spacing, layout } = useTheme();
+  const { colors, typography, spacing, radius, layout } = useTheme();
   const { width: screenWidth } = useWindowDimensions();
   const recentSearches = useAppSelector((state) => state.favourites.recentSearches);
   const savedBooks = useAppSelector((state) => state.favourites.items);
@@ -58,16 +69,26 @@ export function SearchScreen() {
   const resultCardWidth = Math.floor(
     (screenWidth - layout.screenGutter * 2 - spacing.lg) / 2,
   );
+  const genreTileWidth = Math.floor(
+    (screenWidth - layout.screenGutter * 2 - spacing.md) / 2,
+  );
 
   const initialQueryParam = route.params?.initialQuery;
   const [prevInitialQuery, setPrevInitialQuery] = useState<string | undefined>(initialQueryParam);
   const [query, setQuery] = useState(initialQueryParam ?? '');
   const [selectedMood, setSelectedMood] = useState<string>(MOOD_CHIPS[0].id);
+  const [resultFilter, setResultFilter] = useState<ResultFilter>('all');
+  const [toastState, setToastState] = useState<{
+    visible: boolean;
+    saved: boolean;
+    bookTitle: string;
+  }>({ visible: false, saved: true, bookTitle: '' });
 
   if (initialQueryParam !== prevInitialQuery) {
     setPrevInitialQuery(initialQueryParam);
     if (initialQueryParam) {
       setQuery(initialQueryParam);
+      setResultFilter('all');
     }
   }
 
@@ -84,7 +105,18 @@ export function SearchScreen() {
     skip: !isSearching,
   });
 
-  const results = data?.docs ?? [];
+  const filteredResults = useMemo(() => {
+    const docs = data?.docs ?? [];
+    if (resultFilter === 'with-cover') {
+      return docs.filter((item) => Boolean(item.cover_i));
+    }
+    if (resultFilter === 'recent') {
+      return [...docs].sort(
+        (a, b) => (b.first_publish_year ?? 0) - (a.first_publish_year ?? 0),
+      );
+    }
+    return docs;
+  }, [data, resultFilter]);
 
   const handleSubmitSearch = () => {
     const trimmed = query.trim();
@@ -95,7 +127,31 @@ export function SearchScreen() {
 
   const handlePickTerm = (term: string) => {
     setQuery(term);
+    setResultFilter('all');
     dispatch(addRecentSearch(term));
+  };
+
+  const handleToggleBook = (item: BookSearchResult) => {
+    const workId = extractWorkId(item.key);
+    const wasSaved = savedBooks.some((saved) => saved.workId === workId);
+    const author = item.author_name?.[0] ?? 'Unknown author';
+
+    dispatch(
+      toggleSavedBook({
+        workId,
+        title: item.title,
+        author,
+        coverId: item.cover_i,
+        coverUrl: getBookCoverUrl(item.cover_i, 'L'),
+        firstPublishYear: item.first_publish_year,
+      }),
+    );
+
+    setToastState({
+      visible: true,
+      saved: !wasSaved,
+      bookTitle: item.title,
+    });
   };
 
   return (
@@ -109,19 +165,57 @@ export function SearchScreen() {
           {
             paddingHorizontal: layout.screenGutter,
             paddingTop: spacing.lg,
+            paddingBottom: spacing.sm,
             gap: spacing.lg,
           },
         ]}
       >
-        <Text style={[typography.screenTitle, { color: colors.textPrimary }]}>
-          {isSearching ? 'Search results' : 'Find your next read.'}
-        </Text>
+        <View style={[styles.topHeaderRow, { gap: spacing.sm }]}>
+          <View style={[styles.flex, { gap: spacing.xs }]}>
+            <Text style={[typography.screenTitle, { color: colors.textPrimary }]}>
+              {isSearching ? 'Search results' : 'Explore'}
+            </Text>
+            <Text style={[typography.description, { color: colors.textSecondary }]}>
+              {isSearching
+                ? `Matching books for “${debouncedQuery}”`
+                : 'Search titles, authors, or browse by topic.'}
+            </Text>
+          </View>
+
+          <Pressable
+            onPress={() => navigation.navigate('Categories')}
+            accessibilityRole="button"
+            accessibilityLabel="Explore all categories"
+            style={({ pressed }) => [
+              styles.headerCircle,
+              {
+                width: 44,
+                height: 44,
+                borderRadius: radius.full,
+                backgroundColor: colors.surface,
+                borderColor: colors.border,
+                borderWidth: layout.borderWidth,
+              },
+              pressed && styles.pressed,
+            ]}
+          >
+            <Feather name="grid" size={18} color={colors.textPrimary} />
+          </Pressable>
+        </View>
 
         <SearchBar
           value={query}
-          onChangeText={setQuery}
+          onChangeText={(text) => {
+            setQuery(text);
+            if (!text.trim()) {
+              setResultFilter('all');
+            }
+          }}
           onSubmit={handleSubmitSearch}
-          onClear={() => setQuery('')}
+          onClear={() => {
+            setQuery('');
+            setResultFilter('all');
+          }}
           placeholder="Title, author or keyword"
         />
       </View>
@@ -132,72 +226,89 @@ export function SearchScreen() {
             styles.idleContent,
             {
               paddingHorizontal: layout.screenGutter,
-              paddingTop: spacing.xxl,
-              paddingBottom: spacing.xxxl,
+              paddingTop: spacing.lg,
+              paddingBottom: spacing.xxxxl,
               gap: spacing.xxl,
             },
           ]}
           keyboardShouldPersistTaps="handled"
         >
           {recentSearches.length > 0 ? (
-            <View style={{ gap: spacing.sm }}>
+            <View style={{ gap: spacing.md }}>
               <View style={[styles.sectionHeader, { gap: spacing.sm }]}>
-                <Text
-                  style={[typography.sectionHeading, styles.flex, { color: colors.textPrimary }]}
-                >
-                  Recent searches
+                <Text style={[typography.caption, styles.flex, { color: colors.textSecondary }]}>
+                  RECENT SEARCHES
                 </Text>
                 <Pressable
                   onPress={() => dispatch(clearRecentSearches())}
                   accessibilityRole="button"
                   accessibilityLabel="Clear recent searches"
-                  style={[styles.clearButton, { minHeight: layout.minTouchTarget }]}
+                  style={styles.inlineLink}
                 >
                   <Text style={[typography.description, { color: colors.accentText }]}>Clear</Text>
                 </Pressable>
               </View>
 
-              {recentSearches.map((term) => (
-                <Pressable
-                  key={term}
-                  onPress={() => handlePickTerm(term)}
-                  accessibilityRole="button"
-                  accessibilityLabel={`Search again for ${term}`}
-                  style={({ pressed }) => [
-                    styles.recentRow,
-                    {
-                      minHeight: layout.controlHeight,
-                      gap: spacing.md,
-                    },
-                    pressed && styles.pressed,
-                  ]}
-                >
-                  <Feather name="clock" size={layout.iconSizeMd} color={colors.textMuted} />
-                  <Text style={[typography.body, styles.flex, { color: colors.textPrimary }]}>
-                    {term}
-                  </Text>
-                  <Feather name="arrow-up-left" size={layout.iconSizeSm} color={colors.textMuted} />
-                </Pressable>
-              ))}
+              <View
+                style={[
+                  styles.groupedCard,
+                  {
+                    backgroundColor: colors.surface,
+                    borderColor: colors.border,
+                    borderWidth: layout.borderWidth,
+                    borderRadius: radius.control + 4,
+                  },
+                ]}
+              >
+                {recentSearches.map((term, index) => (
+                  <React.Fragment key={term}>
+                    <Pressable
+                      onPress={() => handlePickTerm(term)}
+                      accessibilityRole="button"
+                      accessibilityLabel={`Search again for ${term}`}
+                      style={({ pressed }) => [
+                        styles.recentRow,
+                        {
+                          paddingHorizontal: spacing.lg,
+                          minHeight: 54,
+                          gap: spacing.md,
+                        },
+                        pressed && styles.pressed,
+                      ]}
+                    >
+                      <View style={[styles.iconBadge, { backgroundColor: colors.selected }]}>
+                        <Feather name="clock" size={16} color={colors.accentText} />
+                      </View>
+                      <Text
+                        style={[typography.body, styles.flex, { color: colors.textPrimary }]}
+                        numberOfLines={1}
+                      >
+                        {term}
+                      </Text>
+                      <Feather
+                        name="arrow-up-left"
+                        size={layout.iconSizeSm}
+                        color={colors.textMuted}
+                      />
+                    </Pressable>
+                    {index < recentSearches.length - 1 ? (
+                      <View
+                        style={[
+                          styles.insetDivider,
+                          { backgroundColor: colors.border, marginLeft: 64 },
+                        ]}
+                      />
+                    ) : null}
+                  </React.Fragment>
+                ))}
+              </View>
             </View>
           ) : null}
 
           <View style={{ gap: spacing.md }}>
-            <View style={[styles.sectionHeader, { gap: spacing.sm }]}>
-              <Text style={[typography.sectionHeading, styles.flex, { color: colors.textPrimary }]}>
-                Browse by mood
-              </Text>
-              <Pressable
-                onPress={() => navigation.navigate('Categories')}
-                accessibilityRole="button"
-                accessibilityLabel="Explore all categories"
-                style={[styles.clearButton, { minHeight: layout.minTouchTarget }]}
-              >
-                <Text style={[typography.description, { color: colors.accentText }]}>
-                  Categories
-                </Text>
-              </Pressable>
-            </View>
+            <Text style={[typography.caption, { color: colors.textSecondary }]}>
+              BROWSE BY MOOD
+            </Text>
 
             <ScrollView
               horizontal
@@ -216,17 +327,73 @@ export function SearchScreen() {
                 />
               ))}
             </ScrollView>
+          </View>
 
-            <Text style={[typography.body, { color: colors.textSecondary }]}>
-              Try a title, an author or a topic. Your next good book can start anywhere.
-            </Text>
+          <View style={{ gap: spacing.md }}>
+            <View style={[styles.sectionHeader, { gap: spacing.sm }]}>
+              <Text style={[typography.caption, styles.flex, { color: colors.textSecondary }]}>
+                EXPLORE GENRES
+              </Text>
+              <Pressable
+                onPress={() => navigation.navigate('Categories')}
+                accessibilityRole="button"
+                accessibilityLabel="See all categories"
+                style={styles.inlineLink}
+              >
+                <Text style={[typography.description, { color: colors.accentText }]}>See all</Text>
+              </Pressable>
+            </View>
+
+            <View style={[styles.genreGrid, { gap: spacing.md }]}>
+              {BOOK_CATEGORIES.map((category) => (
+                <Pressable
+                  key={category.id}
+                  onPress={() => handlePickTerm(category.label)}
+                  accessibilityRole="button"
+                  accessibilityLabel={`Browse ${category.label}: ${category.subtitle}`}
+                  style={({ pressed }) => [
+                    styles.genreTile,
+                    {
+                      width: genreTileWidth,
+                      backgroundColor: colors.surface,
+                      borderColor: colors.border,
+                      borderWidth: layout.borderWidth,
+                      borderRadius: radius.control + 4,
+                      padding: spacing.lg,
+                      gap: spacing.sm,
+                    },
+                    pressed && styles.pressed,
+                  ]}
+                >
+                  <View style={[styles.iconBadge, { backgroundColor: colors.selected }]}>
+                    <Feather
+                      name={CATEGORY_ICONS[category.id] ?? 'book-open'}
+                      size={16}
+                      color={colors.accentText}
+                    />
+                  </View>
+                  <Text
+                    style={[typography.bookTitle, { color: colors.textPrimary }]}
+                    numberOfLines={1}
+                  >
+                    {category.label}
+                  </Text>
+                  <Text
+                    style={[typography.caption, { color: colors.textSecondary }]}
+                    numberOfLines={2}
+                  >
+                    {category.subtitle}
+                  </Text>
+                </Pressable>
+              ))}
+            </View>
           </View>
         </ScrollView>
       ) : isLoading || isFetching ? (
         <View
           style={{
             paddingHorizontal: layout.screenGutter,
-            paddingTop: spacing.xxl,
+            paddingTop: spacing.xl,
             gap: spacing.lg,
           }}
         >
@@ -236,7 +403,7 @@ export function SearchScreen() {
         <View
           style={{
             paddingHorizontal: layout.screenGutter,
-            paddingTop: spacing.xxl,
+            paddingTop: spacing.xl,
           }}
         >
           <FeedbackCard
@@ -249,41 +416,95 @@ export function SearchScreen() {
             }}
           />
         </View>
-      ) : results.length === 0 ? (
+      ) : filteredResults.length === 0 ? (
         <View
           style={{
             paddingHorizontal: layout.screenGutter,
-            paddingTop: spacing.xxl,
+            paddingTop: spacing.xl,
           }}
         >
           <FeedbackCard
             iconName="search"
             title="No books matched that search."
-            message={`We couldn’t find results for “${debouncedQuery}”. Try another title, author, or browse categories.`}
-            actionLabel="Browse categories"
-            onActionPress={() => navigation.navigate('Categories')}
+            message={`We couldn’t find results for “${debouncedQuery}”. Try another title, author, or browse genres.`}
+            actionLabel={resultFilter !== 'all' ? 'Show all results' : 'Browse categories'}
+            onActionPress={() => {
+              if (resultFilter !== 'all') {
+                setResultFilter('all');
+              } else {
+                navigation.navigate('Categories');
+              }
+            }}
           />
         </View>
       ) : (
         <FlatList
-          data={results}
+          data={filteredResults}
           keyExtractor={(item) => extractWorkId(item.key)}
           numColumns={2}
           keyboardShouldPersistTaps="handled"
           contentContainerStyle={{
             paddingHorizontal: layout.screenGutter,
-            paddingTop: spacing.xl,
-            paddingBottom: spacing.xxxl,
-            gap: spacing.xxl,
+            paddingTop: spacing.md,
+            paddingBottom: spacing.xxxxl + spacing.xxl,
+            gap: spacing.xl,
           }}
           columnWrapperStyle={{
             justifyContent: 'space-between',
             gap: spacing.lg,
           }}
           ListHeaderComponent={
-            <Text style={[typography.caption, { color: colors.textSecondary }]}>
-              {`${results.length} RESULTS FOR “${debouncedQuery.toUpperCase()}”`}
-            </Text>
+            <View style={{ gap: spacing.md }}>
+              <ScrollView
+                horizontal
+                showsHorizontalScrollIndicator={false}
+                contentContainerStyle={{ gap: spacing.sm }}
+              >
+                <CategoryChip
+                  label="All results"
+                  selected={resultFilter === 'all'}
+                  onPress={() => setResultFilter('all')}
+                />
+                <CategoryChip
+                  label="With cover"
+                  selected={resultFilter === 'with-cover'}
+                  onPress={() => setResultFilter('with-cover')}
+                />
+                <CategoryChip
+                  label="Newest first"
+                  selected={resultFilter === 'recent'}
+                  onPress={() => setResultFilter('recent')}
+                />
+              </ScrollView>
+
+              <View
+                style={[
+                  styles.resultsMetaBar,
+                  {
+                    backgroundColor: colors.surface,
+                    borderColor: colors.border,
+                    borderWidth: layout.borderWidth,
+                    borderRadius: radius.control,
+                    paddingHorizontal: spacing.md,
+                    paddingVertical: spacing.sm + 2,
+                  },
+                ]}
+              >
+                <Text style={[typography.caption, styles.flex, { color: colors.textSecondary }]}>
+                  {`${filteredResults.length} ${filteredResults.length === 1 ? 'BOOK' : 'BOOKS'} FOUND`}
+                </Text>
+                <Pressable
+                  onPress={() => {
+                    setQuery('');
+                    setResultFilter('all');
+                  }}
+                  accessibilityRole="button"
+                  accessibilityLabel="Reset search"
+                >
+                  <Text style={[typography.caption, { color: colors.accentText }]}>Reset</Text>
+                </Pressable>
+              </View>
+            </View>
           }
           renderItem={({ item }) => {
             const workId = extractWorkId(item.key);
@@ -299,18 +520,7 @@ export function SearchScreen() {
                 variant="standard"
                 width={resultCardWidth}
                 saved={isSaved}
-                onToggleSave={() =>
-                  dispatch(
-                    toggleSavedBook({
-                      workId,
-                      title: item.title,
-                      author,
-                      coverId: item.cover_i,
-                      coverUrl: getBookCoverUrl(item.cover_i, 'L'),
-                      firstPublishYear: item.first_publish_year,
-                    }),
-                  )
-                }
+                onToggleSave={() => handleToggleBook(item)}
                 onPress={() => {
                   dispatch(addRecentSearch(debouncedQuery));
                   navigation.navigate('BookDetails', {
@@ -322,6 +532,15 @@ export function SearchScreen() {
           }}
         />
       )}
+
+      <ToastBanner
+        visible={toastState.visible}
+        title={toastState.saved ? 'Saved to Library' : 'Removed from Library'}
+        message={toastState.bookTitle}
+        iconName="heart"
+        tone={toastState.saved ? 'favorite' : 'neutral'}
+        onDismiss={() => setToastState((prev) => ({ ...prev, visible: false }))}
+      />
     </SafeAreaView>
   );
 }
@@ -333,6 +552,14 @@ const styles = StyleSheet.create({
   headerContainer: {
     width: '100%',
   },
+  topHeaderRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  headerCircle: {
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   idleContent: {
     flexGrow: 1,
   },
@@ -343,13 +570,40 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
   },
-  clearButton: {
-    justifyContent: 'center',
+  inlineLink: {
+    paddingVertical: 4,
     paddingHorizontal: 4,
+  },
+  groupedCard: {
+    width: '100%',
+    overflow: 'hidden',
   },
   recentRow: {
     flexDirection: 'row',
     alignItems: 'center',
+  },
+  iconBadge: {
+    width: 32,
+    height: 32,
+    borderRadius: 10,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  insetDivider: {
+    height: 1,
+  },
+  genreGrid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    width: '100%',
+  },
+  genreTile: {
+    alignItems: 'flex-start',
+  },
+  resultsMetaBar: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    width: '100%',
   },
   pressed: {
     opacity: 0.78,
