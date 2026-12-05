@@ -31,10 +31,10 @@ describe('auth validation schemas', () => {
 
   describe('registerSchema', () => {
     const validInput = {
-      firstName: 'Jules',
-      lastName: 'Morgan',
-      email: 'jules@example.com',
-      username: 'jules_reads',
+      firstName: 'Ashan',
+      lastName: 'Kavinda',
+      email: 'ashan.kavinda@example.lk',
+      username: 'ashankavinda',
       password: 'Password123',
       confirmPassword: 'Password123',
     };
@@ -47,7 +47,7 @@ describe('auth validation schemas', () => {
     it('rejects invalid email addresses', () => {
       const result = registerSchema.safeParse({
         ...validInput,
-        email: 'jules@',
+        email: 'ashan@',
       });
 
       expect(result.success).toBe(false);
@@ -87,7 +87,7 @@ describe('auth validation schemas', () => {
     it('rejects usernames with spaces or unsupported symbols', () => {
       const result = registerSchema.safeParse({
         ...validInput,
-        username: 'jules reads!',
+        username: 'ashan kavinda!',
       });
 
       expect(result.success).toBe(false);

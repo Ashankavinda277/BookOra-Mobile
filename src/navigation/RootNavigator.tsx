@@ -14,7 +14,6 @@ import { SettingsScreen } from '@/features/auth/screens/SettingsScreen';
 import { SplashScreen } from '@/features/auth/screens/SplashScreen';
 import { AllBooksScreen } from '@/features/books/screens/AllBooksScreen';
 import { BookDetailsScreen } from '@/features/books/screens/BookDetailsScreen';
-import { CategoriesScreen } from '@/features/books/screens/CategoriesScreen';
 import { ShareBookScreen } from '@/features/books/screens/ShareBookScreen';
 import { useAppDispatch, useAppSelector } from '@/store/hooks';
 import { hydrateAuth } from '@/store/slices/authSlice';
@@ -45,7 +44,6 @@ const linking: LinkingOptions<RootStackParamList> = {
       },
       BookDetails: 'book/:workId',
       AllBooks: 'books',
-      Categories: 'categories',
       Settings: 'settings',
     },
   },
@@ -140,7 +138,6 @@ export function RootNavigator() {
           <>
             <Stack.Screen name="MainTabs" component={MainTabs} />
             <Stack.Screen name="AllBooks" component={AllBooksScreen} />
-            <Stack.Screen name="Categories" component={CategoriesScreen} />
             <Stack.Screen name="BookDetails" component={BookDetailsScreen} />
             <Stack.Screen name="ShareBook" component={ShareBookScreen} />
             <Stack.Screen name="Settings" component={SettingsScreen} />

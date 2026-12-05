@@ -136,7 +136,7 @@ export function RegisterScreen({ navigation }: Props) {
                   render={({ field: { onChange, onBlur, value } }) => (
                     <TextField
                       label="First name"
-                      placeholder="Jules"
+                      placeholder="Ashan"
                       value={value}
                       onChangeText={onChange}
                       onBlur={onBlur}
@@ -153,7 +153,7 @@ export function RegisterScreen({ navigation }: Props) {
                   render={({ field: { onChange, onBlur, value } }) => (
                     <TextField
                       label="Last name"
-                      placeholder="Morgan"
+                      placeholder="Kavinda"
                       value={value}
                       onChangeText={onChange}
                       onBlur={onBlur}
@@ -171,7 +171,7 @@ export function RegisterScreen({ navigation }: Props) {
               render={({ field: { onChange, onBlur, value } }) => (
                 <TextField
                   label="Email"
-                  placeholder="jules@example.com"
+                  placeholder="ashan.kavinda@example.lk"
                   value={value}
                   onChangeText={onChange}
                   onBlur={onBlur}
@@ -189,7 +189,7 @@ export function RegisterScreen({ navigation }: Props) {
               render={({ field: { onChange, onBlur, value } }) => (
                 <TextField
                   label="Username"
-                  placeholder="julesreads"
+                  placeholder="ashankavinda"
                   value={value}
                   onChangeText={onChange}
                   onBlur={onBlur}

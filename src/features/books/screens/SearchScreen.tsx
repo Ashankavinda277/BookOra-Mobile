@@ -183,39 +183,17 @@ export function SearchScreen() {
           },
         ]}
       >
-        <View style={[styles.topHeaderRow, { gap: spacing.sm }]}>
-          <View style={[styles.flex, { gap: spacing.xs }]}>
-            <Text style={[typography.screenTitle, { color: colors.textPrimary }]}>
-              {isSearching || isTooShort ? 'Search results' : 'Explore'}
-            </Text>
-            <Text style={[typography.description, { color: colors.textSecondary }]}>
-              {isSearching
-                ? `Matching books for “${debouncedQuery}”`
-                : isTooShort
-                  ? 'Type at least 3 characters to search Open Library.'
-                  : 'Search titles, authors, or browse by topic.'}
-            </Text>
-          </View>
-
-          <Pressable
-            onPress={() => navigation.navigate('Categories')}
-            accessibilityRole="button"
-            accessibilityLabel="Explore all categories"
-            style={({ pressed }) => [
-              styles.headerCircle,
-              {
-                width: 44,
-                height: 44,
-                borderRadius: radius.full,
-                backgroundColor: colors.surface,
-                borderColor: colors.border,
-                borderWidth: layout.borderWidth,
-              },
-              pressed && styles.pressed,
-            ]}
-          >
-            <Feather name="grid" size={18} color={colors.textPrimary} />
-          </Pressable>
+        <View style={{ gap: spacing.xs }}>
+          <Text style={[typography.screenTitle, { color: colors.textPrimary }]}>
+            {isSearching || isTooShort ? 'Search results' : 'Explore'}
+          </Text>
+          <Text style={[typography.description, { color: colors.textSecondary }]}>
+            {isSearching
+              ? `Matching books for “${debouncedQuery}”`
+              : isTooShort
+                ? 'Type at least 3 characters to search Open Library.'
+                : 'Search titles, authors, or browse by topic.'}
+          </Text>
         </View>
 
         <SearchBar
@@ -459,12 +437,12 @@ export function SearchScreen() {
             iconName="search"
             title="No books matched that search."
             message={`We couldn’t find results for “${debouncedQuery}”. Try another title, author, or browse genres.`}
-            actionLabel={resultFilter !== 'all' ? 'Show all results' : 'Browse categories'}
+            actionLabel={resultFilter !== 'all' ? 'Show all results' : 'Browse all books'}
             onActionPress={() => {
               if (resultFilter !== 'all') {
                 setResultFilter('all');
               } else {
-                navigation.navigate('Categories');
+                navigation.navigate('AllBooks');
               }
             }}
           />
@@ -583,14 +561,6 @@ const styles = StyleSheet.create({
   },
   headerContainer: {
     width: '100%',
-  },
-  topHeaderRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-  },
-  headerCircle: {
-    alignItems: 'center',
-    justifyContent: 'center',
   },
   idleContent: {
     flexGrow: 1,

@@ -18,7 +18,6 @@ export type RootStackParamList = {
   Auth: NavigatorScreenParams<AuthStackParamList> | undefined;
   MainTabs: NavigatorScreenParams<MainTabParamList> | undefined;
   AllBooks: { initialQuery?: string } | undefined;
-  Categories: undefined;
   BookDetails: {
     workId: string;
   };
