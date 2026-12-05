@@ -4,11 +4,6 @@
 
 Bookora is a cross-platform React Native (Expo) book discovery and personal bookshelf app built with TypeScript, Redux Toolkit + RTK Query, React Navigation, and a custom **Gold & Paper** Light/Dark design system.
 
-- **Index Number:** `234031`
-- **Domain (last digit `1`):** Books & Reading — powered by the [Open Library API](https://openlibrary.org/developers/api)
-- **Twist (2nd-last digit `3`):** Share & Deep Link — share any book and launch Bookora directly onto that book's details screen (`bookora://book/<workId>` and Expo Go `exp://.../--/book/<workId>`)
-- **Bonus Feature:** Persistent **Light / Dark / System** appearance toggle remembered across app restarts
-
 ---
 
 ## Features
