@@ -38,7 +38,6 @@ Bookora is a cross-platform React Native (Expo) book discovery and reading compa
 
 ## Screenshots
 
-> Add your device screenshots to `docs/screenshots/` before final submission.
 
 | Login | Home (Discover) | Book Details |
 | :---: | :---: | :---: |
