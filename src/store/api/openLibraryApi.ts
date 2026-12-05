@@ -1,6 +1,8 @@
 
 import { createApi, fetchBaseQuery } from '@reduxjs/toolkit/query/react';
 
+import { extractWorkId } from '@/utils/openLibrary';
+
 export interface BookSearchResult {
   key: string;
   title: string;
@@ -41,7 +43,7 @@ export const openLibraryApi = createApi({
     }),
 
     getBookDetails: builder.query<BookDetails, string>({
-      query: (workId) => `works/${workId}.json`,
+      query: (workId) => `works/${extractWorkId(workId)}.json`,
     }),
   }),
 });

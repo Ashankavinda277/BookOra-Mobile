@@ -1,21 +1,80 @@
+export interface ThemeColors {
+  background: string;
+  surface: string;
+  surfaceElevated: string;
 
-export const colors = {
-  primary: '#17243A',
-  secondary: '#6D8B74',
-  accent: '#D97757',
+  textPrimary: string;
+  textSecondary: string;
+  textMuted: string;
+  textDisabled: string;
+  textOnAccent: string;
 
-  background: '#F7F5F0',
+  accent: string;
+  accentText: string;
+  accentDecorative: string;
+
+  selected: string;
+  border: string;
+  error: string;
+  disabledBackground: string;
+  overlay: string;
+
+  white: string;
+  black: string;
+  transparent: string;
+}
+
+export const lightColors: ThemeColors = {
+  background: '#F3F2EE',
   surface: '#FFFFFF',
+  surfaceElevated: '#FFFFFF',
 
-  text: '#17243A',
-  textSecondary: '#777B83',
-  border: '#E8E4DC',
+  textPrimary: '#171717',
+  textSecondary: '#686868',
+  textMuted: '#858585',
+  textDisabled: '#626262',
+  textOnAccent: '#090909',
 
-  success: '#39845B',
-  error: '#C94C4C',
-  warning: '#D99A35',
+  accent: '#A96C08',
+  accentText: '#8C5907',
+  accentDecorative: '#A96C08',
+
+  selected: '#F5EBDD',
+  border: '#E6E3DC',
+  error: '#AE3A32',
+  disabledBackground: '#E6E3DC',
+  overlay: 'rgba(23, 23, 23, 0.48)',
 
   white: '#FFFFFF',
   black: '#000000',
   transparent: 'transparent',
-} as const;
+};
+
+export const darkColors: ThemeColors = {
+  background: '#090909',
+  surface: '#191919',
+  surfaceElevated: '#222222',
+
+  textPrimary: '#F5F5F5',
+  textSecondary: '#A1A1A1',
+  textMuted: '#A1A1A1',
+  textDisabled: '#7A7A7A',
+  textOnAccent: '#171717',
+
+  accent: '#D69A27',
+  accentText: '#D69A27',
+  accentDecorative: '#D69A27',
+
+  selected: '#332713',
+  border: '#303030',
+  error: '#F09A90',
+  disabledBackground: '#303030',
+  overlay: 'rgba(0, 0, 0, 0.68)',
+
+  white: '#FFFFFF',
+  black: '#000000',
+  transparent: 'transparent',
+};
+
+/** Default light palette export for static references. Prefer `useTheme()` in components. */
+export const colors = lightColors;
