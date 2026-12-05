@@ -135,7 +135,7 @@ export function LoginScreen({ navigation, route }: Props) {
           ) : (
             <View style={[styles.backRow, { minHeight: layout.minTouchTarget, gap: spacing.sm }]}>
               <Feather name="book-open" size={layout.iconSizeLg} color={colors.accent} />
-              <Text style={[typography.sectionHeading, { color: colors.textPrimary }]}>bookora</Text>
+              <Text style={[typography.sectionHeading, { color: colors.textPrimary }]}>Bookora</Text>
             </View>
           )}
 

@@ -62,10 +62,8 @@ export const openLibraryApi = createApi({
 
     browseAllBooks: builder.query<BookSearchResponse, string | void>({
       query: (searchTerm) => {
-        const q =
-          searchTerm && searchTerm.trim().length > 0
-            ? searchTerm.trim()
-            : 'fiction OR nonfiction OR science OR biography OR history OR creativity';
+        const trimmed = searchTerm?.trim() ?? '';
+        const q = trimmed.length >= 3 ? trimmed : 'bestsellers';
         return `search.json?q=${encodeURIComponent(q)}&fields=key,title,author_name,cover_i,first_publish_year,edition_count,subject&limit=40`;
       },
     }),

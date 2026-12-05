@@ -30,7 +30,7 @@ export function SplashScreen() {
               },
             ]}
           >
-            bookora
+            Bookora
           </Text>
           <Text style={[typography.body, styles.centered, { color: colors.textSecondary }]}>
             A world between the covers.

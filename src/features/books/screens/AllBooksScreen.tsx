@@ -1,6 +1,6 @@
 import { Feather } from '@expo/vector-icons';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import {
   FlatList,
   Pressable,
@@ -39,7 +39,9 @@ export function AllBooksScreen({ navigation, route }: Props) {
   const savedBooks = useAppSelector((state) => state.favourites.items);
 
   const [filterText, setFilterText] = useState(route.params?.initialQuery ?? '');
-  const debouncedFilter = useDebounce(filterText.trim(), 400);
+  const trimmedFilter = filterText.trim();
+  const debouncedFilter = useDebounce(trimmedFilter, 400);
+  const remoteQuery = debouncedFilter.length >= 3 ? debouncedFilter : undefined;
 
   const [toastState, setToastState] = useState<{
     visible: boolean;
@@ -51,11 +53,20 @@ export function AllBooksScreen({ navigation, route }: Props) {
     (screenWidth - layout.screenGutter * 2 - spacing.lg) / 2,
   );
 
-  const { data, isLoading, isFetching, isError, refetch } = useBrowseAllBooksQuery(
-    debouncedFilter || undefined,
-  );
+  const { data, isLoading, isFetching, isError, refetch } = useBrowseAllBooksQuery(remoteQuery);
 
-  const books = data?.docs ?? [];
+  const books = useMemo(() => {
+    const docs = data?.docs ?? [];
+    if (trimmedFilter.length > 0 && trimmedFilter.length < 3) {
+      const lower = trimmedFilter.toLowerCase();
+      return docs.filter(
+        (doc) =>
+          doc.title.toLowerCase().includes(lower) ||
+          (doc.author_name?.[0]?.toLowerCase().includes(lower) ?? false),
+      );
+    }
+    return docs;
+  }, [data, trimmedFilter]);
 
   const handleToggleBook = (item: BookSearchResult) => {
     const workId = extractWorkId(item.key);

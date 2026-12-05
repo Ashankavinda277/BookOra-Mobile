@@ -48,6 +48,8 @@ type SearchNavProp = CompositeNavigationProp<
 type SearchRouteProp = RouteProp<MainTabParamList, 'Search'>;
 type ResultFilter = 'all' | 'with-cover' | 'recent';
 
+const MIN_SEARCH_LENGTH = 3;
+
 const CATEGORY_ICONS: Record<string, React.ComponentProps<typeof Feather>['name']> = {
   fiction: 'book-open',
   'personal-growth': 'compass',
@@ -98,12 +100,23 @@ export function SearchScreen() {
     }
   }, [initialQueryParam, dispatch]);
 
-  const debouncedQuery = useDebounce(query.trim(), 400);
-  const isSearching = debouncedQuery.length > 0;
+  const trimmedQuery = query.trim();
+  const debouncedQuery = useDebounce(trimmedQuery, 400);
+  const isTooShort = trimmedQuery.length > 0 && trimmedQuery.length < MIN_SEARCH_LENGTH;
+  const isSearching = debouncedQuery.length >= MIN_SEARCH_LENGTH;
 
-  const { data, isLoading, isFetching, isError, refetch } = useSearchBooksQuery(debouncedQuery, {
-    skip: !isSearching,
-  });
+  const { data, isLoading, isFetching, isError, error, refetch } = useSearchBooksQuery(
+    debouncedQuery,
+    {
+      skip: !isSearching,
+    },
+  );
+
+  const isNetworkError =
+    Boolean(error) &&
+    typeof error === 'object' &&
+    'status' in error &&
+    error.status === 'FETCH_ERROR';
 
   const filteredResults = useMemo(() => {
     const docs = data?.docs ?? [];
@@ -173,12 +186,14 @@ export function SearchScreen() {
         <View style={[styles.topHeaderRow, { gap: spacing.sm }]}>
           <View style={[styles.flex, { gap: spacing.xs }]}>
             <Text style={[typography.screenTitle, { color: colors.textPrimary }]}>
-              {isSearching ? 'Search results' : 'Explore'}
+              {isSearching || isTooShort ? 'Search results' : 'Explore'}
             </Text>
             <Text style={[typography.description, { color: colors.textSecondary }]}>
               {isSearching
                 ? `Matching books for “${debouncedQuery}”`
-                : 'Search titles, authors, or browse by topic.'}
+                : isTooShort
+                  ? 'Type at least 3 characters to search Open Library.'
+                  : 'Search titles, authors, or browse by topic.'}
             </Text>
           </View>
 
@@ -220,7 +235,20 @@ export function SearchScreen() {
         />
       </View>
 
-      {!isSearching ? (
+      {isTooShort ? (
+        <View
+          style={{
+            paddingHorizontal: layout.screenGutter,
+            paddingTop: spacing.xl,
+          }}
+        >
+          <FeedbackCard
+            iconName="search"
+            title="Keep typing…"
+            message="Enter at least 3 characters to search across titles, authors, and topics."
+          />
+        </View>
+      ) : !isSearching ? (
         <ScrollView
           contentContainerStyle={[
             styles.idleContent,
@@ -407,9 +435,13 @@ export function SearchScreen() {
           }}
         >
           <FeedbackCard
-            iconName="wifi-off"
-            title="A little interruption."
-            message="I can’t connect right now. Check your connection, then try again."
+            iconName={isNetworkError ? 'wifi-off' : 'alert-circle'}
+            title={isNetworkError ? 'A little interruption.' : 'Search couldn’t complete.'}
+            message={
+              isNetworkError
+                ? 'I can’t connect right now. Check your connection, then try again.'
+                : 'Open Library didn’t return results for that query. Try a different title or author.'
+            }
             actionLabel="Try again"
             onActionPress={() => {
               refetch();

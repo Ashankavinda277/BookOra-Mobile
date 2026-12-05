@@ -61,7 +61,7 @@ export function OnboardingScreen({ navigation }: Props) {
       >
         <View style={[styles.topBar, { gap: spacing.md }]}>
           <Text style={[typography.sectionHeading, styles.brand, { color: colors.textPrimary }]}>
-            bookora
+            Bookora
           </Text>
           <Pressable
             onPress={handleGoToLogin}
