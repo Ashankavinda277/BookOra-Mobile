@@ -26,6 +26,10 @@
         "projectId": "fe535434-d23c-4c5e-abcf-aef01a17254f"
       }
     },
-    "owner": "ashankavindas-team"
+    "owner": "ashankavindas-team",
+    "plugins": [
+      "expo-secure-store",
+      "expo-font"
+    ]
   }
 }
