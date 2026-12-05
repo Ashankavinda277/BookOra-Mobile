@@ -1,4 +1,3 @@
-
 import { createApi, fetchBaseQuery } from '@reduxjs/toolkit/query/react';
 
 export interface LoginRequest {
@@ -18,6 +17,22 @@ export interface LoginResponse {
   refreshToken: string;
 }
 
+export interface RegisterRequest {
+  firstName: string;
+  lastName: string;
+  email: string;
+  username: string;
+  password: string;
+}
+
+export interface RegisterResponse {
+  id: number;
+  firstName: string;
+  lastName: string;
+  email: string;
+  username: string;
+}
+
 export const dummyJsonApi = createApi({
   reducerPath: 'dummyJsonApi',
 
@@ -33,7 +48,15 @@ export const dummyJsonApi = createApi({
         body: credentials,
       }),
     }),
+
+    register: builder.mutation<RegisterResponse, RegisterRequest>({
+      query: (user) => ({
+        url: 'users/add',
+        method: 'POST',
+        body: user,
+      }),
+    }),
   }),
 });
 
-export const { useLoginMutation } = dummyJsonApi;
+export const { useLoginMutation, useRegisterMutation } = dummyJsonApi;

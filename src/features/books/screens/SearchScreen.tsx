@@ -30,7 +30,11 @@ import { MOOD_CHIPS } from '@/features/books/services/catalog';
 import { useDebounce } from '@/hooks/useDebounce';
 import { useSearchBooksQuery } from '@/store/api/openLibraryApi';
 import { useAppDispatch, useAppSelector } from '@/store/hooks';
-import { addRecentSearch, clearRecentSearches } from '@/store/slices/favouritesSlice';
+import {
+  addRecentSearch,
+  clearRecentSearches,
+  toggleSavedBook,
+} from '@/store/slices/favouritesSlice';
 import { useTheme } from '@/theme';
 import type { MainTabParamList, RootStackParamList } from '@/types/navigation';
 import { extractWorkId, getBookCoverUrl } from '@/utils/openLibrary';
@@ -49,6 +53,7 @@ export function SearchScreen() {
   const { colors, typography, spacing, layout } = useTheme();
   const { width: screenWidth } = useWindowDimensions();
   const recentSearches = useAppSelector((state) => state.favourites.recentSearches);
+  const savedBooks = useAppSelector((state) => state.favourites.items);
 
   const resultCardWidth = Math.floor(
     (screenWidth - layout.screenGutter * 2 - spacing.lg) / 2,
@@ -284,6 +289,7 @@ export function SearchScreen() {
             const workId = extractWorkId(item.key);
             const author = item.author_name?.[0] ?? 'Unknown author';
             const coverUrl = getBookCoverUrl(item.cover_i, 'M');
+            const isSaved = savedBooks.some((saved) => saved.workId === workId);
 
             return (
               <BookCard
@@ -292,18 +298,23 @@ export function SearchScreen() {
                 coverUrl={coverUrl}
                 variant="standard"
                 width={resultCardWidth}
-                onPress={() => {
-                  dispatch(addRecentSearch(debouncedQuery));
-                  navigation.navigate('BookDetails', {
-                    workId,
-                    initialBook: {
+                saved={isSaved}
+                onToggleSave={() =>
+                  dispatch(
+                    toggleSavedBook({
                       workId,
                       title: item.title,
                       author,
                       coverId: item.cover_i,
                       coverUrl: getBookCoverUrl(item.cover_i, 'L'),
                       firstPublishYear: item.first_publish_year,
-                    },
+                    }),
+                  )
+                }
+                onPress={() => {
+                  dispatch(addRecentSearch(debouncedQuery));
+                  navigation.navigate('BookDetails', {
+                    workId,
                   });
                 }}
               />

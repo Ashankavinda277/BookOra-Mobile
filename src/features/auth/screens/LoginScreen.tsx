@@ -13,9 +13,9 @@ import {
   View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { z } from 'zod';
 
 import { Button, FeedbackCard, TextField } from '@/components/common';
+import { type LoginFormValues, loginSchema } from '@/features/auth/services/validation';
 import { useLoginMutation } from '@/store/api/dummyJsonApi';
 import { useAppDispatch, useAppSelector } from '@/store/hooks';
 import { signInAndPersist } from '@/store/slices/authSlice';
@@ -23,13 +23,6 @@ import { useTheme } from '@/theme';
 import type { AuthStackParamList } from '@/types/navigation';
 
 type Props = NativeStackScreenProps<AuthStackParamList, 'Login'>;
-
-const loginSchema = z.object({
-  username: z.string().trim().min(1, 'Enter your username.'),
-  password: z.string().min(1, 'Enter your password.'),
-});
-
-type LoginFormValues = z.infer<typeof loginSchema>;
 
 export function LoginScreen({ navigation, route }: Props) {
   const { colors, typography, spacing, layout } = useTheme();

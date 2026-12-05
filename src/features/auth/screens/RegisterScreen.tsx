@@ -1,7 +1,7 @@
 import { Feather } from '@expo/vector-icons';
 import { zodResolver } from '@hookform/resolvers/zod';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
-import React from 'react';
+import React, { useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import {
   KeyboardAvoidingView,
@@ -13,9 +13,10 @@ import {
   View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { z } from 'zod';
 
-import { Button, TextField } from '@/components/common';
+import { Button, FeedbackCard, TextField } from '@/components/common';
+import { type RegisterFormValues, registerSchema } from '@/features/auth/services/validation';
+import { useRegisterMutation } from '@/store/api/dummyJsonApi';
 import { useAppDispatch } from '@/store/hooks';
 import { registerLocalAccount } from '@/store/slices/authSlice';
 import { useTheme } from '@/theme';
@@ -23,29 +24,11 @@ import type { AuthStackParamList } from '@/types/navigation';
 
 type Props = NativeStackScreenProps<AuthStackParamList, 'Register'>;
 
-const registerSchema = z
-  .object({
-    firstName: z.string().trim().min(1, 'Enter your first name.'),
-    lastName: z.string().trim().min(1, 'Enter your last name.'),
-    email: z.string().trim().email('Enter a valid email address.'),
-    username: z
-      .string()
-      .trim()
-      .min(3, 'Username must be at least 3 characters.')
-      .regex(/^[a-zA-Z0-9._-]+$/, 'Use letters, numbers, dots, or underscores.'),
-    password: z.string().min(8, 'Use at least 8 characters.'),
-    confirmPassword: z.string().min(1, 'Repeat your password.'),
-  })
-  .refine((data) => data.password === data.confirmPassword, {
-    message: 'Passwords do not match.',
-    path: ['confirmPassword'],
-  });
-
-type RegisterFormValues = z.infer<typeof registerSchema>;
-
 export function RegisterScreen({ navigation }: Props) {
   const { colors, typography, spacing, layout } = useTheme();
   const dispatch = useAppDispatch();
+  const [registerApi, { isLoading: isRegistering }] = useRegisterMutation();
+  const [registerError, setRegisterError] = useState<string | null>(null);
 
   const {
     control,
@@ -64,6 +47,23 @@ export function RegisterScreen({ navigation }: Props) {
   });
 
   const onSubmit = async (values: RegisterFormValues) => {
+    setRegisterError(null);
+
+    try {
+      await registerApi({
+        firstName: values.firstName,
+        lastName: values.lastName,
+        email: values.email,
+        username: values.username,
+        password: values.password,
+      }).unwrap();
+    } catch {
+      setRegisterError(
+        'We couldn’t reach the registration service right now. Check your connection and try again.',
+      );
+      return;
+    }
+
     await dispatch(
       registerLocalAccount({
         firstName: values.firstName,
@@ -116,6 +116,16 @@ export function RegisterScreen({ navigation }: Props) {
               Create your free Bookora account.
             </Text>
           </View>
+
+          {registerError ? (
+            <FeedbackCard
+              iconName="wifi-off"
+              title="A little interruption."
+              message={registerError}
+              actionLabel="Dismiss"
+              onActionPress={() => setRegisterError(null)}
+            />
+          ) : null}
 
           <View style={{ gap: spacing.lg, width: '100%' }}>
             <View style={[styles.nameRow, { gap: spacing.md }]}>
@@ -228,8 +238,8 @@ export function RegisterScreen({ navigation }: Props) {
             />
 
             <Button
-              label="Create account"
-              loading={isSubmitting}
+              label={isRegistering ? 'Creating account…' : 'Create account'}
+              loading={isSubmitting || isRegistering}
               onPress={handleSubmit(onSubmit)}
               fullWidth
             />

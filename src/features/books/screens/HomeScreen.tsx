@@ -22,6 +22,7 @@ import {
   BookSkeletonCard,
   CategoryChip,
   FeedbackCard,
+  SaveButton,
   SearchBar,
 } from '@/components/common';
 import {
@@ -31,7 +32,8 @@ import {
   SHELF_RECOMMENDATION,
 } from '@/features/books/services/catalog';
 import { useSearchBooksQuery } from '@/store/api/openLibraryApi';
-import { useAppSelector } from '@/store/hooks';
+import { useAppDispatch, useAppSelector } from '@/store/hooks';
+import { toggleSavedBook } from '@/store/slices/favouritesSlice';
 import { useTheme } from '@/theme';
 import type { MainTabParamList, RootStackParamList } from '@/types/navigation';
 import { extractWorkId, getBookCoverUrl } from '@/utils/openLibrary';
@@ -43,8 +45,10 @@ type HomeNavProp = CompositeNavigationProp<
 
 export function HomeScreen() {
   const navigation = useNavigation<HomeNavProp>();
+  const dispatch = useAppDispatch();
   const { colors, typography, spacing, radius, layout } = useTheme();
   const user = useAppSelector((state) => state.auth.user);
+  const savedBooks = useAppSelector((state) => state.favourites.items);
   const [selectedChipId, setSelectedChipId] = useState<string>(HOME_FILTER_CHIPS[0].id);
 
   const activeChip =
@@ -54,6 +58,8 @@ export function HomeScreen() {
 
   const books = (data?.docs ?? []).slice(0, 6);
   const greetingName = user?.firstName ? `, ${user.firstName}` : '';
+
+  const isWorkSaved = (workId: string) => savedBooks.some((item) => item.workId === workId);
 
   return (
     <SafeAreaView
@@ -118,7 +124,6 @@ export function HomeScreen() {
           onPress={() =>
             navigation.navigate('BookDetails', {
               workId: EDITORS_PICK.workId,
-              initialBook: EDITORS_PICK,
             })
           }
           accessibilityRole="button"
@@ -196,6 +201,14 @@ export function HomeScreen() {
                 refetch();
               }}
             />
+          ) : books.length === 0 ? (
+            <FeedbackCard
+              iconName="book-open"
+              title="No books found in this shelf."
+              message="Try another category filter or search by title and author."
+              actionLabel="Search books"
+              onActionPress={() => navigation.navigate('Search')}
+            />
           ) : (
             <ScrollView
               horizontal
@@ -206,6 +219,7 @@ export function HomeScreen() {
                 const workId = extractWorkId(book.key);
                 const author = book.author_name?.[0] ?? 'Unknown author';
                 const coverUrl = getBookCoverUrl(book.cover_i, 'M');
+                const saved = isWorkSaved(workId);
 
                 return (
                   <BookCard
@@ -214,17 +228,22 @@ export function HomeScreen() {
                     author={author}
                     coverUrl={coverUrl}
                     variant="standard"
-                    onPress={() =>
-                      navigation.navigate('BookDetails', {
-                        workId,
-                        initialBook: {
+                    saved={saved}
+                    onToggleSave={() =>
+                      dispatch(
+                        toggleSavedBook({
                           workId,
                           title: book.title,
                           author,
                           coverId: book.cover_i,
                           coverUrl: getBookCoverUrl(book.cover_i, 'L'),
                           firstPublishYear: book.first_publish_year,
-                        },
+                        }),
+                      )
+                    }
+                    onPress={() =>
+                      navigation.navigate('BookDetails', {
+                        workId,
                       })
                     }
                   />
@@ -239,41 +258,57 @@ export function HomeScreen() {
             Picked for your shelf
           </Text>
 
-          <Pressable
-            onPress={() =>
-              navigation.navigate('BookDetails', {
-                workId: SHELF_RECOMMENDATION.workId,
-                initialBook: SHELF_RECOMMENDATION,
-              })
-            }
-            accessibilityRole="button"
-            accessibilityLabel={`${SHELF_RECOMMENDATION.title} by ${SHELF_RECOMMENDATION.author}`}
-            style={({ pressed }) => [
-              styles.recommendationRow,
-              {
-                gap: spacing.lg,
-                minHeight: layout.minTouchTarget,
-              },
-              pressed && styles.pressed,
-            ]}
-          >
-            <BookCover
-              coverUrl={SHELF_RECOMMENDATION.coverUrl}
-              title={SHELF_RECOMMENDATION.title}
-              width={56}
+          <View style={[styles.recommendationRow, { gap: spacing.md }]}>
+            <Pressable
+              onPress={() =>
+                navigation.navigate('BookDetails', {
+                  workId: SHELF_RECOMMENDATION.workId,
+                })
+              }
+              accessibilityRole="button"
+              accessibilityLabel={`${SHELF_RECOMMENDATION.title} by ${SHELF_RECOMMENDATION.author}`}
+              style={({ pressed }) => [
+                styles.recommendationPress,
+                {
+                  gap: spacing.lg,
+                  minHeight: layout.minTouchTarget,
+                },
+                pressed && styles.pressed,
+              ]}
+            >
+              <BookCover
+                coverUrl={SHELF_RECOMMENDATION.coverUrl}
+                title={SHELF_RECOMMENDATION.title}
+                width={56}
+              />
+              <View style={[styles.flex, { gap: spacing.xs }]}>
+                <Text style={[typography.bookTitle, { color: colors.textPrimary }]}>
+                  {SHELF_RECOMMENDATION.title}
+                </Text>
+                <Text style={[typography.description, { color: colors.textSecondary }]}>
+                  {SHELF_RECOMMENDATION.author}
+                </Text>
+                <Text style={[typography.caption, { color: colors.accentText }]}>
+                  {SHELF_RECOMMENDATION.primaryCategory}
+                </Text>
+              </View>
+            </Pressable>
+
+            <SaveButton
+              saved={isWorkSaved(SHELF_RECOMMENDATION.workId)}
+              onPress={() =>
+                dispatch(
+                  toggleSavedBook({
+                    workId: SHELF_RECOMMENDATION.workId,
+                    title: SHELF_RECOMMENDATION.title,
+                    author: SHELF_RECOMMENDATION.author,
+                    coverUrl: SHELF_RECOMMENDATION.coverUrl,
+                    firstPublishYear: SHELF_RECOMMENDATION.firstPublishYear,
+                  }),
+                )
+              }
             />
-            <View style={[styles.flex, { gap: spacing.xs }]}>
-              <Text style={[typography.bookTitle, { color: colors.textPrimary }]}>
-                {SHELF_RECOMMENDATION.title}
-              </Text>
-              <Text style={[typography.description, { color: colors.textSecondary }]}>
-                {SHELF_RECOMMENDATION.author}
-              </Text>
-              <Text style={[typography.caption, { color: colors.accentText }]}>
-                {SHELF_RECOMMENDATION.primaryCategory}
-              </Text>
-            </View>
-          </Pressable>
+          </View>
         </View>
       </ScrollView>
     </SafeAreaView>
@@ -314,6 +349,11 @@ const styles = StyleSheet.create({
     paddingHorizontal: 4,
   },
   recommendationRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  recommendationPress: {
+    flex: 1,
     flexDirection: 'row',
     alignItems: 'center',
   },

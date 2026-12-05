@@ -1,8 +1,10 @@
+import { Feather } from '@expo/vector-icons';
 import React from 'react';
 import {
   Pressable,
   StyleSheet,
   Text,
+  View,
   type StyleProp,
   type ViewStyle,
 } from 'react-native';
@@ -18,6 +20,8 @@ export interface BookCardProps {
   coverUrl?: string;
   variant?: BookCardVariant;
   width?: number;
+  saved?: boolean;
+  onToggleSave?: () => void;
   onPress?: () => void;
   style?: StyleProp<ViewStyle>;
   testID?: string;
@@ -29,11 +33,13 @@ export function BookCard({
   coverUrl,
   variant = 'compact',
   width,
+  saved = false,
+  onToggleSave,
   onPress,
   style,
   testID,
 }: BookCardProps) {
-  const { colors, typography, spacing, coverDimensions } = useTheme();
+  const { colors, typography, spacing, radius, layout, coverDimensions } = useTheme();
   const isCompact = variant === 'compact';
   const cardWidth =
     width ?? (isCompact ? coverDimensions.compact.width : coverDimensions.standard.width);
@@ -41,51 +47,92 @@ export function BookCard({
   const accessibilityLabel = author ? `${title} by ${author}` : title;
 
   return (
-    <Pressable
-      testID={testID}
-      onPress={onPress}
-      accessibilityRole="button"
-      accessibilityLabel={accessibilityLabel}
-      style={({ pressed }) => [
-        styles.card,
-        {
-          width: cardWidth,
-          gap: spacing.sm,
-        },
-        pressed && styles.pressed,
-        style,
-      ]}
-    >
-      <BookCover coverUrl={coverUrl} title={title} size={variant} width={cardWidth} />
-
-      <Text
-        style={[
-          isCompact ? typography.description : typography.bookTitle,
-          { color: colors.textPrimary },
+    <View style={[styles.wrapper, { width: cardWidth }, style]}>
+      <Pressable
+        testID={testID}
+        onPress={onPress}
+        accessibilityRole="button"
+        accessibilityLabel={accessibilityLabel}
+        style={({ pressed }) => [
+          styles.card,
+          {
+            width: cardWidth,
+            gap: spacing.sm,
+          },
+          pressed && styles.pressed,
         ]}
-        numberOfLines={2}
       >
-        {title}
-      </Text>
+        <BookCover coverUrl={coverUrl} title={title} size={variant} width={cardWidth} />
 
-      {author ? (
         <Text
           style={[
-            isCompact ? typography.caption : typography.description,
-            { color: colors.textSecondary },
+            isCompact ? typography.description : typography.bookTitle,
+            { color: colors.textPrimary },
           ]}
-          numberOfLines={1}
+          numberOfLines={2}
         >
-          {author}
+          {title}
         </Text>
+
+        {author ? (
+          <Text
+            style={[
+              isCompact ? typography.caption : typography.description,
+              { color: colors.textSecondary },
+            ]}
+            numberOfLines={1}
+          >
+            {author}
+          </Text>
+        ) : null}
+      </Pressable>
+
+      {onToggleSave ? (
+        <Pressable
+          onPress={onToggleSave}
+          accessibilityRole="button"
+          accessibilityLabel={
+            saved ? `Remove ${title} from library` : `Save ${title} to library`
+          }
+          accessibilityState={{ selected: saved }}
+          hitSlop={4}
+          style={({ pressed }) => [
+            styles.saveOverlay,
+            {
+              backgroundColor: saved ? colors.selected : colors.surface,
+              borderColor: saved ? colors.accent : colors.border,
+              borderWidth: layout.borderWidth,
+              borderRadius: radius.control,
+            },
+            pressed && styles.pressed,
+          ]}
+        >
+          <Feather
+            name={saved ? 'check' : 'heart'}
+            size={18}
+            color={saved ? colors.accentText : colors.textPrimary}
+          />
+        </Pressable>
       ) : null}
-    </Pressable>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
+  wrapper: {
+    position: 'relative',
+  },
   card: {
     alignItems: 'flex-start',
+  },
+  saveOverlay: {
+    position: 'absolute',
+    top: 6,
+    right: 6,
+    width: 44,
+    height: 44,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   pressed: {
     opacity: 0.84,

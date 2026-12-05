@@ -1,6 +1,7 @@
 import { Feather } from '@expo/vector-icons';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import * as Clipboard from 'expo-clipboard';
+import * as Linking from 'expo-linking';
 import React, { useState } from 'react';
 import { Pressable, ScrollView, Share, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -8,6 +9,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { BookCover, Button, ToastBanner } from '@/components/common';
 import { useTheme } from '@/theme';
 import type { RootStackParamList } from '@/types/navigation';
+import { buildBookDeepLink } from '@/utils/deepLink';
 import { extractWorkId } from '@/utils/openLibrary';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'ShareBook'>;
@@ -16,8 +18,9 @@ export function ShareBookScreen({ navigation, route }: Props) {
   const { colors, typography, spacing, layout } = useTheme();
   const { workId, title, author, coverUrl } = route.params;
   const normalizedId = extractWorkId(workId);
-  const shareUrl = `bookora://book/${normalizedId}`;
-  const webFallbackUrl = `https://openlibrary.org/works/${normalizedId}`;
+  const canonicalDeepLink = buildBookDeepLink(normalizedId);
+  const runtimeDeepLink = Linking.createURL(`book/${normalizedId}`);
+  const shareUrl = runtimeDeepLink.startsWith('exp://') ? runtimeDeepLink : canonicalDeepLink;
 
   const [copiedToastVisible, setCopiedToastVisible] = useState(false);
 
@@ -25,7 +28,7 @@ export function ShareBookScreen({ navigation, route }: Props) {
     try {
       await Share.share({
         title,
-        message: `${title} by ${author} — Open in Bookora: ${shareUrl} (${webFallbackUrl})`,
+        message: `${title} by ${author} — Open in Bookora: ${shareUrl}`,
         url: shareUrl,
       });
     } catch {
