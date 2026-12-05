@@ -335,9 +335,9 @@ export function SearchScreen() {
                 EXPLORE GENRES
               </Text>
               <Pressable
-                onPress={() => navigation.navigate('Categories')}
+                onPress={() => navigation.navigate('AllBooks')}
                 accessibilityRole="button"
-                accessibilityLabel="See all categories"
+                accessibilityLabel="See all books"
                 style={styles.inlineLink}
               >
                 <Text style={[typography.description, { color: colors.accentText }]}>See all</Text>

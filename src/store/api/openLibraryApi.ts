@@ -60,6 +60,16 @@ export const openLibraryApi = createApi({
         `search.json?q=${encodeURIComponent(searchTerm)}&fields=key,title,author_name,cover_i,first_publish_year,edition_count,subject&limit=20`,
     }),
 
+    browseAllBooks: builder.query<BookSearchResponse, string | void>({
+      query: (searchTerm) => {
+        const q =
+          searchTerm && searchTerm.trim().length > 0
+            ? searchTerm.trim()
+            : 'fiction OR nonfiction OR science OR biography OR history OR creativity';
+        return `search.json?q=${encodeURIComponent(q)}&fields=key,title,author_name,cover_i,first_publish_year,edition_count,subject&limit=40`;
+      },
+    }),
+
     getBookDetails: builder.query<BookDetails, string>({
       query: (workId) => `works/${extractWorkId(workId)}.json`,
     }),
@@ -72,6 +82,7 @@ export const openLibraryApi = createApi({
 
 export const {
   useSearchBooksQuery,
+  useBrowseAllBooksQuery,
   useGetBookDetailsQuery,
   useGetAuthorDetailsQuery,
 } = openLibraryApi;

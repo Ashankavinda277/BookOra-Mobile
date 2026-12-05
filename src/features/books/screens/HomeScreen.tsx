@@ -252,9 +252,9 @@ export function HomeScreen() {
                     Popular right now
                   </Text>
                   <Pressable
-                    onPress={() => navigation.navigate('Categories')}
+                    onPress={() => navigation.navigate('AllBooks')}
                     accessibilityRole="button"
-                    accessibilityLabel="See all categories"
+                    accessibilityLabel="See all books"
                     style={[styles.seeAllButton, { minHeight: layout.minTouchTarget }]}
                   >
                     <Text style={[typography.description, { color: colors.accentText }]}>

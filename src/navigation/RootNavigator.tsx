@@ -12,6 +12,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 
 import { SettingsScreen } from '@/features/auth/screens/SettingsScreen';
 import { SplashScreen } from '@/features/auth/screens/SplashScreen';
+import { AllBooksScreen } from '@/features/books/screens/AllBooksScreen';
 import { BookDetailsScreen } from '@/features/books/screens/BookDetailsScreen';
 import { CategoriesScreen } from '@/features/books/screens/CategoriesScreen';
 import { ShareBookScreen } from '@/features/books/screens/ShareBookScreen';
@@ -43,6 +44,7 @@ const linking: LinkingOptions<RootStackParamList> = {
         },
       },
       BookDetails: 'book/:workId',
+      AllBooks: 'books',
       Categories: 'categories',
       Settings: 'settings',
     },
@@ -137,6 +139,7 @@ export function RootNavigator() {
         {user ? (
           <>
             <Stack.Screen name="MainTabs" component={MainTabs} />
+            <Stack.Screen name="AllBooks" component={AllBooksScreen} />
             <Stack.Screen name="Categories" component={CategoriesScreen} />
             <Stack.Screen name="BookDetails" component={BookDetailsScreen} />
             <Stack.Screen name="ShareBook" component={ShareBookScreen} />
