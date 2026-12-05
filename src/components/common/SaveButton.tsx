@@ -41,9 +41,9 @@ export function SaveButton({
           minWidth: layout.minTouchTarget,
           minHeight: layout.minTouchTarget,
           borderRadius: radius.control,
-          backgroundColor: saved ? colors.selected : colors.surface,
-          borderWidth: saved ? 0 : layout.borderWidth,
-          borderColor: saved ? colors.transparent : colors.border,
+          backgroundColor: saved ? colors.favoriteSurface : colors.surface,
+          borderWidth: layout.borderWidth,
+          borderColor: saved ? colors.favorite : colors.border,
           paddingHorizontal: showLabel ? spacing.lg : 0,
           gap: spacing.sm,
         },
@@ -52,15 +52,15 @@ export function SaveButton({
       ]}
     >
       <Feather
-        name={saved ? 'check' : 'heart'}
+        name="heart"
         size={layout.iconSizeMd}
-        color={saved ? colors.accentText : colors.textPrimary}
+        color={saved ? colors.favorite : colors.textPrimary}
       />
       {showLabel ? (
         <Text
           style={[
             typography.button,
-            { color: saved ? colors.accentText : colors.textPrimary },
+            { color: saved ? colors.favorite : colors.textPrimary },
           ]}
         >
           {saved ? 'Saved' : 'Save'}

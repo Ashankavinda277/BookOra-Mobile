@@ -13,6 +13,14 @@ export interface ThemeColors {
   accentText: string;
   accentDecorative: string;
 
+  favorite: string;
+  favoriteSurface: string;
+
+  toastBackground: string;
+  toastText: string;
+  toastSubtext: string;
+  toastAction: string;
+
   selected: string;
   border: string;
   error: string;
@@ -39,6 +47,14 @@ export const lightColors: ThemeColors = {
   accentText: '#8C5907',
   accentDecorative: '#A96C08',
 
+  favorite: '#D6455D',
+  favoriteSurface: '#FDECEF',
+
+  toastBackground: '#171717',
+  toastText: '#FFFFFF',
+  toastSubtext: '#C9C6BE',
+  toastAction: '#F0B94E',
+
   selected: '#F5EBDD',
   border: '#E6E3DC',
   error: '#AE3A32',
@@ -64,6 +80,14 @@ export const darkColors: ThemeColors = {
   accent: '#D69A27',
   accentText: '#D69A27',
   accentDecorative: '#D69A27',
+
+  favorite: '#F26A7E',
+  favoriteSurface: '#3A1C23',
+
+  toastBackground: '#242424',
+  toastText: '#F5F5F5',
+  toastSubtext: '#B5B5B5',
+  toastAction: '#E6B046',
 
   selected: '#332713',
   border: '#303030',

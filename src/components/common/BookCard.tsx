@@ -99,18 +99,18 @@ export function BookCard({
           style={({ pressed }) => [
             styles.saveOverlay,
             {
-              backgroundColor: saved ? colors.selected : colors.surface,
-              borderColor: saved ? colors.accent : colors.border,
+              backgroundColor: saved ? colors.favoriteSurface : colors.surface,
+              borderColor: saved ? colors.favorite : colors.border,
               borderWidth: layout.borderWidth,
-              borderRadius: radius.control,
+              borderRadius: radius.full,
             },
             pressed && styles.pressed,
           ]}
         >
           <Feather
-            name={saved ? 'check' : 'heart'}
+            name="heart"
             size={18}
-            color={saved ? colors.accentText : colors.textPrimary}
+            color={saved ? colors.favorite : colors.textPrimary}
           />
         </Pressable>
       ) : null}

@@ -1,3 +1,4 @@
+import { Feather } from '@expo/vector-icons';
 import React from 'react';
 import {
   ActivityIndicator,
@@ -19,6 +20,8 @@ export interface ButtonProps {
   loading?: boolean;
   disabled?: boolean;
   fullWidth?: boolean;
+  leftIconName?: React.ComponentProps<typeof Feather>['name'];
+  leftIconColor?: string;
   accessibilityLabel?: string;
   accessibilityHint?: string;
   style?: StyleProp<ViewStyle>;
@@ -32,6 +35,8 @@ export function Button({
   loading = false,
   disabled = false,
   fullWidth = false,
+  leftIconName,
+  leftIconColor,
   accessibilityLabel,
   accessibilityHint,
   style,
@@ -71,7 +76,7 @@ export function Button({
           borderRadius: radius.control,
           paddingHorizontal: spacing.lg,
           paddingVertical: spacing.md,
-          gap: spacing.md,
+          gap: spacing.sm,
           backgroundColor,
           borderColor,
           borderWidth: !disabled && variant === 'secondary' ? layout.borderWidth : 0,
@@ -81,14 +86,20 @@ export function Button({
         style,
       ]}
     >
-      {loading && (
+      {loading ? (
         <ActivityIndicator
           size="small"
           color={textColor}
           accessibilityElementsHidden
           importantForAccessibility="no"
         />
-      )}
+      ) : leftIconName ? (
+        <Feather
+          name={leftIconName}
+          size={layout.iconSizeSm}
+          color={leftIconColor ?? textColor}
+        />
+      ) : null}
       <Text
         style={[typography.button, { color: textColor }]}
         numberOfLines={1}
