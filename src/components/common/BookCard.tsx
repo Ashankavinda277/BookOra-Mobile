@@ -17,6 +17,7 @@ export interface BookCardProps {
   author?: string;
   coverUrl?: string;
   variant?: BookCardVariant;
+  width?: number;
   onPress?: () => void;
   style?: StyleProp<ViewStyle>;
   testID?: string;
@@ -27,13 +28,15 @@ export function BookCard({
   author,
   coverUrl,
   variant = 'compact',
+  width,
   onPress,
   style,
   testID,
 }: BookCardProps) {
   const { colors, typography, spacing, coverDimensions } = useTheme();
   const isCompact = variant === 'compact';
-  const cardWidth = isCompact ? coverDimensions.compact.width : coverDimensions.standard.width;
+  const cardWidth =
+    width ?? (isCompact ? coverDimensions.compact.width : coverDimensions.standard.width);
 
   const accessibilityLabel = author ? `${title} by ${author}` : title;
 
@@ -53,7 +56,7 @@ export function BookCard({
         style,
       ]}
     >
-      <BookCover coverUrl={coverUrl} title={title} size={variant} />
+      <BookCover coverUrl={coverUrl} title={title} size={variant} width={cardWidth} />
 
       <Text
         style={[

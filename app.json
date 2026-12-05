@@ -31,7 +31,18 @@
     "plugins": [
       "expo-secure-store",
       "expo-font",
-      "expo-splash-screen"
+      [
+        "expo-splash-screen",
+        {
+          "backgroundColor": "#F3F2EE",
+          "image": "./assets/splash-icon.png",
+          "imageWidth": 160,
+          "dark": {
+            "backgroundColor": "#090909",
+            "image": "./assets/splash-icon.png"
+          }
+        }
+      ]
     ]
   }
 }

@@ -1,6 +1,6 @@
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import React from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { BookCover, Button } from '@/components/common';
@@ -28,7 +28,13 @@ const ONBOARDING_COVERS = [
 
 export function OnboardingScreen({ navigation }: Props) {
   const { colors, typography, spacing, layout } = useTheme();
+  const { width: screenWidth } = useWindowDimensions();
   const dispatch = useAppDispatch();
+
+  const coverWidth = Math.min(
+    96,
+    Math.floor((screenWidth - layout.screenGutter * 2 - spacing.md * 2) / 3),
+  );
 
   const handleGoToLogin = () => {
     dispatch(completeOnboarding());
@@ -73,7 +79,7 @@ export function OnboardingScreen({ navigation }: Props) {
               key={book.title}
               coverUrl={book.url}
               title={book.title}
-              width={96}
+              width={coverWidth}
             />
           ))}
         </View>
