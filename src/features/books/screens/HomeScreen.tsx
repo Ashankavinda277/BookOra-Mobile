@@ -5,7 +5,7 @@ import {
   useNavigation,
 } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import {
   Pressable,
   RefreshControl,
@@ -26,12 +26,13 @@ import {
   SearchBar,
 } from '@/components/common';
 import {
-  EDITORS_PICK,
   getTimeOfDayGreeting,
   HOME_FILTER_CHIPS,
-  SHELF_RECOMMENDATION,
 } from '@/features/books/services/catalog';
-import { useSearchBooksQuery } from '@/store/api/openLibraryApi';
+import {
+  type BookSearchResult,
+  useSearchBooksQuery,
+} from '@/store/api/openLibraryApi';
 import { useAppDispatch, useAppSelector } from '@/store/hooks';
 import { toggleSavedBook } from '@/store/slices/favouritesSlice';
 import { useTheme } from '@/theme';
@@ -56,10 +57,44 @@ export function HomeScreen() {
 
   const { data, isLoading, isFetching, isError, refetch } = useSearchBooksQuery(activeChip.query);
 
-  const books = (data?.docs ?? []).slice(0, 6);
-  const greetingName = user?.firstName ? `, ${user.firstName}` : '';
+  const { editorsPick, popularBooks, shelfPick } = useMemo(() => {
+    const docs = data?.docs ?? [];
+    if (docs.length === 0) {
+      return {
+        editorsPick: undefined as BookSearchResult | undefined,
+        popularBooks: [] as BookSearchResult[],
+        shelfPick: undefined as BookSearchResult | undefined,
+      };
+    }
 
+    const featured = docs.find((doc) => Boolean(doc.cover_i)) ?? docs[0];
+    const remaining = docs.filter((doc) => doc.key !== featured.key);
+    const popular = remaining.slice(0, 8);
+    const recommended = remaining[8] ?? remaining[remaining.length - 1];
+
+    return {
+      editorsPick: featured,
+      popularBooks: popular,
+      shelfPick: recommended && recommended.key !== featured.key ? recommended : undefined,
+    };
+  }, [data]);
+
+  const greetingName = user?.firstName ? `, ${user.firstName}` : '';
   const isWorkSaved = (workId: string) => savedBooks.some((item) => item.workId === workId);
+
+  const handleToggleBook = (book: BookSearchResult) => {
+    const workId = extractWorkId(book.key);
+    dispatch(
+      toggleSavedBook({
+        workId,
+        title: book.title,
+        author: book.author_name?.[0] ?? 'Unknown author',
+        coverId: book.cover_i,
+        coverUrl: getBookCoverUrl(book.cover_i, 'L'),
+        firstPublishYear: book.first_publish_year,
+      }),
+    );
+  };
 
   return (
     <SafeAreaView
@@ -120,45 +155,6 @@ export function HomeScreen() {
           onPress={() => navigation.navigate('Search')}
         />
 
-        <Pressable
-          onPress={() =>
-            navigation.navigate('BookDetails', {
-              workId: EDITORS_PICK.workId,
-            })
-          }
-          accessibilityRole="button"
-          accessibilityLabel={`The Editor's Pick: ${EDITORS_PICK.title} by ${EDITORS_PICK.author}`}
-          style={({ pressed }) => [
-            styles.editorsPickCard,
-            {
-              backgroundColor: colors.surface,
-              borderRadius: radius.control,
-              borderWidth: layout.borderWidth,
-              borderColor: colors.border,
-              padding: spacing.lg,
-              gap: spacing.lg,
-            },
-            pressed && styles.pressed,
-          ]}
-        >
-          <View style={[styles.flex, { gap: spacing.sm }]}>
-            <Text style={[typography.caption, { color: colors.accentText }]}>
-              THE EDITOR’S PICK
-            </Text>
-            <Text style={[typography.sectionHeading, { color: colors.textPrimary }]}>
-              {EDITORS_PICK.title}
-            </Text>
-            <Text style={[typography.description, { color: colors.textSecondary }]}>
-              {`${EDITORS_PICK.author} · ${EDITORS_PICK.firstPublishYear}`}
-            </Text>
-            <Text style={[typography.description, { color: colors.accentText }]}>
-              Discover book →
-            </Text>
-          </View>
-
-          <BookCover coverUrl={EDITORS_PICK.coverUrl} title={EDITORS_PICK.title} width={80} />
-        </Pressable>
-
         <ScrollView
           horizontal
           showsHorizontalScrollIndicator={false}
@@ -174,142 +170,193 @@ export function HomeScreen() {
           ))}
         </ScrollView>
 
-        <View style={{ gap: spacing.md }}>
-          <View style={[styles.sectionHeader, { gap: spacing.sm }]}>
-            <Text style={[typography.sectionHeading, styles.flex, { color: colors.textPrimary }]}>
-              Popular right now
-            </Text>
-            <Pressable
-              onPress={() => navigation.navigate('Categories')}
-              accessibilityRole="button"
-              accessibilityLabel="See all categories"
-              style={[styles.seeAllButton, { minHeight: layout.minTouchTarget }]}
-            >
-              <Text style={[typography.description, { color: colors.accentText }]}>See all</Text>
-            </Pressable>
-          </View>
-
-          {isLoading ? (
-            <BookSkeletonCard />
-          ) : isError ? (
-            <FeedbackCard
-              iconName="wifi-off"
-              title="A little interruption."
-              message="I can’t connect right now. Check your connection, then try again."
-              actionLabel="Try again"
-              onActionPress={() => {
-                refetch();
-              }}
-            />
-          ) : books.length === 0 ? (
-            <FeedbackCard
-              iconName="book-open"
-              title="No books found in this shelf."
-              message="Try another category filter or search by title and author."
-              actionLabel="Search books"
-              onActionPress={() => navigation.navigate('Search')}
-            />
-          ) : (
-            <ScrollView
-              horizontal
-              showsHorizontalScrollIndicator={false}
-              contentContainerStyle={{ gap: spacing.xl }}
-            >
-              {books.map((book) => {
-                const workId = extractWorkId(book.key);
-                const author = book.author_name?.[0] ?? 'Unknown author';
-                const coverUrl = getBookCoverUrl(book.cover_i, 'M');
-                const saved = isWorkSaved(workId);
-
-                return (
-                  <BookCard
-                    key={workId}
-                    title={book.title}
-                    author={author}
-                    coverUrl={coverUrl}
-                    variant="standard"
-                    saved={saved}
-                    onToggleSave={() =>
-                      dispatch(
-                        toggleSavedBook({
-                          workId,
-                          title: book.title,
-                          author,
-                          coverId: book.cover_i,
-                          coverUrl: getBookCoverUrl(book.cover_i, 'L'),
-                          firstPublishYear: book.first_publish_year,
-                        }),
-                      )
-                    }
-                    onPress={() =>
-                      navigation.navigate('BookDetails', {
-                        workId,
-                      })
-                    }
-                  />
-                );
-              })}
-            </ScrollView>
-          )}
-        </View>
-
-        <View style={{ gap: spacing.md }}>
-          <Text style={[typography.sectionHeading, { color: colors.textPrimary }]}>
-            Picked for your shelf
-          </Text>
-
-          <View style={[styles.recommendationRow, { gap: spacing.md }]}>
+        {isLoading ? (
+          <BookSkeletonCard />
+        ) : isError ? (
+          <FeedbackCard
+            iconName="wifi-off"
+            title="A little interruption."
+            message="I can’t connect right now. Check your connection, then try again."
+            actionLabel="Try again"
+            onActionPress={() => {
+              refetch();
+            }}
+          />
+        ) : !editorsPick ? (
+          <FeedbackCard
+            iconName="book-open"
+            title="No books found in this shelf."
+            message="Try another category filter or search by title and author."
+            actionLabel="Search books"
+            onActionPress={() => navigation.navigate('Search')}
+          />
+        ) : (
+          <>
             <Pressable
               onPress={() =>
                 navigation.navigate('BookDetails', {
-                  workId: SHELF_RECOMMENDATION.workId,
+                  workId: extractWorkId(editorsPick.key),
                 })
               }
               accessibilityRole="button"
-              accessibilityLabel={`${SHELF_RECOMMENDATION.title} by ${SHELF_RECOMMENDATION.author}`}
+              accessibilityLabel={`The Editor's Pick: ${editorsPick.title} by ${editorsPick.author_name?.[0] ?? 'Unknown author'}`}
               style={({ pressed }) => [
-                styles.recommendationPress,
+                styles.editorsPickCard,
                 {
+                  backgroundColor: colors.surface,
+                  borderRadius: radius.control,
+                  borderWidth: layout.borderWidth,
+                  borderColor: colors.border,
+                  padding: spacing.lg,
                   gap: spacing.lg,
-                  minHeight: layout.minTouchTarget,
                 },
                 pressed && styles.pressed,
               ]}
             >
-              <BookCover
-                coverUrl={SHELF_RECOMMENDATION.coverUrl}
-                title={SHELF_RECOMMENDATION.title}
-                width={56}
-              />
-              <View style={[styles.flex, { gap: spacing.xs }]}>
-                <Text style={[typography.bookTitle, { color: colors.textPrimary }]}>
-                  {SHELF_RECOMMENDATION.title}
-                </Text>
-                <Text style={[typography.description, { color: colors.textSecondary }]}>
-                  {SHELF_RECOMMENDATION.author}
-                </Text>
+              <View style={[styles.flex, { gap: spacing.sm }]}>
                 <Text style={[typography.caption, { color: colors.accentText }]}>
-                  {SHELF_RECOMMENDATION.primaryCategory}
+                  THE EDITOR’S PICK
+                </Text>
+                <Text
+                  style={[typography.sectionHeading, { color: colors.textPrimary }]}
+                  numberOfLines={2}
+                >
+                  {editorsPick.title}
+                </Text>
+                <Text
+                  style={[typography.description, { color: colors.textSecondary }]}
+                  numberOfLines={1}
+                >
+                  {[editorsPick.author_name?.[0] ?? 'Unknown author', editorsPick.first_publish_year]
+                    .filter(Boolean)
+                    .join(' · ')}
+                </Text>
+                <Text style={[typography.description, { color: colors.accentText }]}>
+                  Discover book →
                 </Text>
               </View>
+
+              <BookCover
+                coverUrl={getBookCoverUrl(editorsPick.cover_i, 'M')}
+                title={editorsPick.title}
+                width={80}
+              />
             </Pressable>
 
-            <SaveButton
-              saved={isWorkSaved(SHELF_RECOMMENDATION.workId)}
-              onPress={() =>
-                dispatch(
-                  toggleSavedBook({
-                    workId: SHELF_RECOMMENDATION.workId,
-                    title: SHELF_RECOMMENDATION.title,
-                    author: SHELF_RECOMMENDATION.author,
-                    coverUrl: SHELF_RECOMMENDATION.coverUrl,
-                    firstPublishYear: SHELF_RECOMMENDATION.firstPublishYear,
-                  }),
-                )
-              }
-            />
-          </View>
-        </View>
+            {popularBooks.length > 0 ? (
+              <View style={{ gap: spacing.md }}>
+                <View style={[styles.sectionHeader, { gap: spacing.sm }]}>
+                  <Text
+                    style={[typography.sectionHeading, styles.flex, { color: colors.textPrimary }]}
+                  >
+                    Popular right now
+                  </Text>
+                  <Pressable
+                    onPress={() => navigation.navigate('Categories')}
+                    accessibilityRole="button"
+                    accessibilityLabel="See all categories"
+                    style={[styles.seeAllButton, { minHeight: layout.minTouchTarget }]}
+                  >
+                    <Text style={[typography.description, { color: colors.accentText }]}>
+                      See all
+                    </Text>
+                  </Pressable>
+                </View>
+
+                <ScrollView
+                  horizontal
+                  showsHorizontalScrollIndicator={false}
+                  contentContainerStyle={{ gap: spacing.xl }}
+                >
+                  {popularBooks.map((book) => {
+                    const workId = extractWorkId(book.key);
+                    const author = book.author_name?.[0] ?? 'Unknown author';
+                    const coverUrl = getBookCoverUrl(book.cover_i, 'M');
+
+                    return (
+                      <BookCard
+                        key={workId}
+                        title={book.title}
+                        author={author}
+                        coverUrl={coverUrl}
+                        variant="standard"
+                        saved={isWorkSaved(workId)}
+                        onToggleSave={() => handleToggleBook(book)}
+                        onPress={() =>
+                          navigation.navigate('BookDetails', {
+                            workId,
+                          })
+                        }
+                      />
+                    );
+                  })}
+                </ScrollView>
+              </View>
+            ) : null}
+
+            {shelfPick ? (
+              <View style={{ gap: spacing.md }}>
+                <Text style={[typography.sectionHeading, { color: colors.textPrimary }]}>
+                  Picked for your shelf
+                </Text>
+
+                <View style={[styles.recommendationRow, { gap: spacing.md }]}>
+                  <Pressable
+                    onPress={() =>
+                      navigation.navigate('BookDetails', {
+                        workId: extractWorkId(shelfPick.key),
+                      })
+                    }
+                    accessibilityRole="button"
+                    accessibilityLabel={`${shelfPick.title} by ${shelfPick.author_name?.[0] ?? 'Unknown author'}`}
+                    style={({ pressed }) => [
+                      styles.recommendationPress,
+                      {
+                        gap: spacing.lg,
+                        minHeight: layout.minTouchTarget,
+                      },
+                      pressed && styles.pressed,
+                    ]}
+                  >
+                    <BookCover
+                      coverUrl={getBookCoverUrl(shelfPick.cover_i, 'M')}
+                      title={shelfPick.title}
+                      width={56}
+                    />
+                    <View style={[styles.flex, { gap: spacing.xs }]}>
+                      <Text
+                        style={[typography.bookTitle, { color: colors.textPrimary }]}
+                        numberOfLines={2}
+                      >
+                        {shelfPick.title}
+                      </Text>
+                      <Text
+                        style={[typography.description, { color: colors.textSecondary }]}
+                        numberOfLines={1}
+                      >
+                        {shelfPick.author_name?.[0] ?? 'Unknown author'}
+                      </Text>
+                      <Text
+                        style={[typography.caption, { color: colors.accentText }]}
+                        numberOfLines={1}
+                      >
+                        {shelfPick.subject?.slice(0, 2).join(' · ') ||
+                          (shelfPick.first_publish_year
+                            ? `Published ${shelfPick.first_publish_year}`
+                            : activeChip.label)}
+                      </Text>
+                    </View>
+                  </Pressable>
+
+                  <SaveButton
+                    saved={isWorkSaved(extractWorkId(shelfPick.key))}
+                    onPress={() => handleToggleBook(shelfPick)}
+                  />
+                </View>
+              </View>
+            ) : null}
+          </>
+        )}
       </ScrollView>
     </SafeAreaView>
   );

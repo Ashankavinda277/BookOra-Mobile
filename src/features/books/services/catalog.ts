@@ -1,5 +1,3 @@
-import type { BookSummary } from '@/types/book';
-
 export interface BookCategory {
   id: string;
   label: string;
@@ -60,25 +58,6 @@ export const BOOK_CATEGORIES: BookCategory[] = [
     query: 'subject:history',
   },
 ];
-
-export const EDITORS_PICK: BookSummary = {
-  workId: 'OL28695817W',
-  title: 'The Creative Act',
-  subtitle: 'A Way of Being',
-  author: 'Rick Rubin',
-  firstPublishYear: 2023,
-  primaryCategory: 'Non-fiction',
-  coverUrl: 'https://covers.openlibrary.org/b/isbn/9780593652886-L.jpg',
-};
-
-export const SHELF_RECOMMENDATION: BookSummary = {
-  workId: 'OL17352669W',
-  title: 'Braiding Sweetgrass',
-  author: 'Robin Wall Kimmerer',
-  firstPublishYear: 2013,
-  primaryCategory: 'Nature · Essays',
-  coverUrl: 'https://covers.openlibrary.org/b/isbn/9781571313560-M.jpg',
-};
 
 export function getTimeOfDayGreeting(): string {
   const hour = new Date().getHours();
