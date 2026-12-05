@@ -31,13 +31,13 @@ export function BookCover({
   testID,
 }: BookCoverProps) {
   const { colors, typography, spacing, radius, layout, coverDimensions } = useTheme();
-  const [hasError, setHasError] = useState(false);
+  const [failedUrl, setFailedUrl] = useState<string | null>(null);
 
   const preset = coverDimensions[size];
   const resolvedWidth = width ?? preset.width;
   const resolvedHeight = Math.round(resolvedWidth / coverDimensions.aspectRatio);
 
-  const showFallback = !coverUrl || hasError;
+  const showFallback = !coverUrl || failedUrl === coverUrl;
 
   return (
     <View
@@ -75,7 +75,7 @@ export function BookCover({
       ) : (
         <Image
           source={{ uri: coverUrl }}
-          onError={() => setHasError(true)}
+          onError={() => setFailedUrl(coverUrl ?? null)}
           resizeMode="cover"
           accessibilityIgnoresInvertColors
           style={styles.image}

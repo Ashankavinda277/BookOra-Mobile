@@ -11,6 +11,7 @@ import {
   Pressable,
   StyleSheet,
   Text,
+  useWindowDimensions,
   View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -38,7 +39,12 @@ export function LibraryScreen() {
   const navigation = useNavigation<LibraryNavProp>();
   const dispatch = useAppDispatch();
   const { colors, typography, spacing, radius, layout } = useTheme();
+  const { width: screenWidth } = useWindowDimensions();
   const savedBooks = useAppSelector((state) => state.favourites.items);
+
+  const shelfCardWidth = Math.floor(
+    (screenWidth - layout.screenGutter * 2 - spacing.md * 2) / 3,
+  );
 
   const [collectionQuery, setCollectionQuery] = useState('');
   const [sortMode, setSortMode] = useState<SortMode>('recent');
@@ -213,6 +219,7 @@ export function LibraryScreen() {
                 author={item.author}
                 coverUrl={item.coverUrl}
                 variant="compact"
+                width={shelfCardWidth}
                 onPress={() =>
                   navigation.navigate('BookDetails', {
                     workId: item.workId,

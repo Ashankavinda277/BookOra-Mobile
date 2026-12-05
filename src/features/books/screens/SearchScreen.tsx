@@ -14,6 +14,7 @@ import {
   ScrollView,
   StyleSheet,
   Text,
+  useWindowDimensions,
   View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -46,7 +47,12 @@ export function SearchScreen() {
   const route = useRoute<SearchRouteProp>();
   const dispatch = useAppDispatch();
   const { colors, typography, spacing, layout } = useTheme();
+  const { width: screenWidth } = useWindowDimensions();
   const recentSearches = useAppSelector((state) => state.favourites.recentSearches);
+
+  const resultCardWidth = Math.floor(
+    (screenWidth - layout.screenGutter * 2 - spacing.lg) / 2,
+  );
 
   const initialQueryParam = route.params?.initialQuery;
   const [prevInitialQuery, setPrevInitialQuery] = useState<string | undefined>(initialQueryParam);
@@ -285,6 +291,7 @@ export function SearchScreen() {
                 author={author}
                 coverUrl={coverUrl}
                 variant="standard"
+                width={resultCardWidth}
                 onPress={() => {
                   dispatch(addRecentSearch(debouncedQuery));
                   navigation.navigate('BookDetails', {
